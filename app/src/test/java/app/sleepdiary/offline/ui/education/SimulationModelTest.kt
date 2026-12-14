@@ -5,9 +5,9 @@ import org.junit.Test
 
 class SimulationModelTest {
     private val meters = listOf(
-        SimulationMeter("pressure", "攒下的睡意", "pressure", 3),
-        SimulationMeter("clock", "生物钟的位置", "clock", 3),
-        SimulationMeter("arousal", "紧绷程度", "arousal", 2)
+        SimulationMeter("pressure", "攒下的睡意", "pressure", 3, true),
+        SimulationMeter("clock", "生物钟的位置", "clock", 3, true),
+        SimulationMeter("arousal", "紧绷程度", "arousal", 2, true)
     )
 
     @Test fun deltasAreClampedToFiveLevelScale() {

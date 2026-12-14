@@ -264,3 +264,102 @@ P2B 增加严格的 `backup-v3.1.schema.json` 并保留 `backup-v3.schema.json` 
 ## Public UX 2.0 Education presentation
 
 The packaged V4 registry remains immutable and is the source for content, stable IDs, and sources. A small curated Experience layer composes selected existing IDs into the default native user flow. It controls presentation only; it neither duplicates the registry corpus nor changes content classification. The complete Knowledge Map remains an optional route. `EducationRepository` still owns explicit progress, review, authored reflection, choice commit, and resume-position persistence. Preview is transient and never reaches Room until explicit confirmation. The Experience layer does not call Treatment, Diary, or Safety repositories.
+
+## Public UX 2.x — 认知联动层（只读增量）
+
+状态：增量架构，基于现有 Public Edition APK。
+基线：App 0.2.2、单 `:app`、Room 7、`BACKUP_3.1`、现有 `ContextualEducationMatcher`、`ContextualEducationPreference`、`EducationRepository`。
+本增量不重写应用、不新增 Room 表、不改变备份格式、不改变 `CBT-I Protocol = NONE`。
+
+### 1. 目标
+
+在现有 Diary、Education 和 UI 之间增加一个只读的“认知联动层”：
+
+- 输入：有效日记的中性事实、用户明确的结构化学习状态、预编写主题目录；
+- 输出：0 或 1 条教育主题建议；
+- 只负责找到相关话题，不生成内容、不做诊断、不进入治疗。
+
+### 2. 复用、新增与不改
+
+| 类别 | 内容 |
+|---|---|
+| 复用 | `ContextualEducationMatcher.estimatedSleepDurationMinutes`、`ContextualEducationPreference`、`EducationRepository.snapshot()`、`EducationExperienceDefinitions`、`PublicTodayScreen`、`PublicEducationExperience`、`PublicSleepDiaryApp` 中现有的“一次计算、两处展示”结构 |
+| 新增 | `domain.link` 纯逻辑、`DiaryNeutralSignal`、`LearningSignal`、`TopicCatalog`、`TopicSuggestion`、对应 adapter |
+| 不改 | Room 实体、DAO、migration、`BACKUP_3.1`、Safety、Treatment、现有 4 个 Experience 正文、现有日记字段和统计规则 |
+
+### 3. 依赖方向
+
+```text
+Public UI（今日 / 了解）
+  → CognitiveLinkService
+      → DiaryNeutralSignalPort
+          → 现有 ContextualEducationMatcher.estimatedSleepDurationMinutes
+      → LearningSignalPort
+          → EducationRepository.snapshot()
+      → TopicCatalog（随 APK 打包的只读元数据）
+  → TopicSuggestion
+```
+
+规则：
+
+- `domain.link` 是独立接缝，不属于 Education，也不属于 Diary；
+- 只传递 DTO，不传 Room entity；
+- 不依赖 `data.db`、`data.entity`、`data.dao`、`androidx.room`；
+- 不依赖 `domain.treatment`、`domain.safety`；
+- 不读取笔记正文，不读取 Safety，不读取 Treatment；
+- 评估过程不写 Diary、Safety、Treatment 或 Education 用户状态。
+
+### 4. 旧代码保留策略
+
+- `ContextualEducationMatcher.estimatedSleepDurationMinutes` 保持原实现，作为唯一的估计睡眠时长公式，不在新层重复实现。
+- 现有 `ContextualEducationMatcher.match` 保留为 legacy v1，现有测试继续运行；UI 切换到新的 `CognitiveLinkService`，不删除旧函数和旧测试。
+- `ContextualEducationSuggestion` 保留现有字段；新增字段放在末尾并带默认值，避免破坏现有调用。
+- `ContextualEducationPreference` 保留 `isEnabled()/setEnabled()`；新增按主题的“关闭/冷却”方法，仍使用 SharedPreferences。
+- `PublicSleepDiaryApp` 继续只计算一次建议，并同时传给“今日”和“了解”，保证两处合计最多一条。
+
+### 5. 文件影响面
+
+预计修改的现有文件：
+
+```text
+domain/education/ContextualEducationMatcher.kt
+ui/publicnav/ContextualEducationPreference.kt
+ui/PublicSleepDiaryApp.kt
+ui/publicnav/PublicShell.kt
+ui/education/PublicEducationExperience.kt
+```
+
+预计新增：
+
+```text
+domain/link/DiaryNeutralSignal.kt
+domain/link/LearningSignal.kt
+domain/link/TopicCatalog.kt
+domain/link/TopicSuggestion.kt
+domain/link/CognitiveLinkService.kt
+domain/link/CognitiveLinkRule.kt
+```
+
+主题目录优先作为只读 JSON 资源随 APK 打包，放在现有 `resources/education/` 体系下；不在 Kotlin 里手抄课程正文。
+
+### 6. 数据保留与继承
+
+本增量必须满足：
+
+- 不提升 Room schema 版本，不新增 migration；
+- 不修改 `SleepDiaryEntry` 字段、UUID、`createdAtUtc`、`updatedAtUtc`；
+- 不重算、覆盖或删除既有 `WeeklySummarySnapshot`；
+- 不修改 Safety、Workspace、Education 五张用户状态表；
+- 不改变 `BACKUP_3.1` 结构和 round-trip 语义；
+- 旧异常日记行只跳过，不修复、不删除、不重写；原始数据仍是 source of truth；
+- 新增的“关闭/冷却”只写本地 SharedPreferences，不进 Room、不进备份；
+- 允许在当前 0.2.2 安装上覆盖升级，升级后两个月日记和既有学习记录保持不变。
+
+### 7. 强制架构断言
+
+- `domain.link` 不导入 Room、Treatment、Safety；
+- `CognitiveLinkService` 不调用任何 repository 写方法；
+- 计算建议前后，Diary、Safety、Weekly、Workspace、Education 五表内容必须完全相同；
+- 新增建议逻辑不改变旧 `ContextualEducationMatcherTest` 的既有断言；
+- 所有新增用户文案为中文，不新增英文 UI；
+- Manifest 仍无 `INTERNET`、`ACCESS_NETWORK_STATE`、`MANAGE_EXTERNAL_STORAGE`。

@@ -147,3 +147,38 @@ EducationRepository owns validation, transactional updates and read-back. It may
 P2B tests must prove: all migration starts through Room 6→7 preserve prior data and create empty Education state; progress explicit transitions; Preview leaves no committed row; explicit Commit persists/replaces one stable choice; review operations and deletion; position is not progress; EducationRecord/WorkspaceRecord atomic linkage and separate deletion semantics; old WorkspaceRecords remain unassociated; exact `BACKUP_3.1` round-trip; `1.0–3.0` legacy empty Education state; strict invalid-reference rejection and rollback; EducationExport JSON/TXT excludes course body and non-Education domains; Education writes leave Diary/Safety/TreatmentEpisode/TreatmentAuditEvent unchanged.
 
 No analytics or engagement telemetry is implemented or allowed. Opening content may update the one resume pointer only; it cannot write any other state implicitly.
+
+## 9. Belief-rating addendum (2026-11-09)
+
+Status: Room 9 data layer, `BACKUP_3.2`, and `EDUCATION_EXPORT_1.1` implemented; the user-facing rating UI is pending and must not be treated as complete.
+
+Room 7→8 adds exactly one table:
+
+```text
+education_belief_rating
+  contentVersionId TEXT NOT NULL
+  beliefId TEXT NOT NULL
+  experienceId TEXT NOT NULL
+  beforeValue INTEGER NULL
+  beforeAtUtc TEXT NULL
+  afterValue INTEGER NULL
+  afterAtUtc TEXT NULL
+  educationDataSchemaVersion TEXT NOT NULL   EDUCATION_DATA_1.1
+  PRIMARY KEY (contentVersionId, beliefId)
+  INDEX (experienceId)
+```
+
+Rules:
+
+- `beforeValue`/`beforeAtUtc` are present together; `afterValue`/`afterAtUtc` are present together;
+- values are 1..5 integers representing five vague labels; the UI never displays the integer;
+- one row per content version and stable belief ID;
+- only explicit user submission writes; opening, previewing, scrolling or inferring never writes;
+- before and after sides update independently;
+- clear is explicit and deletes only the selected row;
+- no auto-progress, review, note, position, Treatment, Safety or Diary write;
+- migration 7→8 creates an empty table and leaves existing rows unchanged;
+- migration 8→9 updates only the technical `AppState.backupFormatVersion` to `BACKUP_3.2`;
+- `BACKUP_3.2` adds `educationBeliefRatings[]`; legacy 1.0–3.1 backups restore this collection empty;
+- `EDUCATION_EXPORT_1.1` adds `beliefRatings[]`;
+- no UI entry point is exposed until the UI step is complete.

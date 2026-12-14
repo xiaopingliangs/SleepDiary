@@ -3,6 +3,7 @@ package app.sleepdiary.offline.data.repository
 import androidx.room.withTransaction
 import app.sleepdiary.offline.data.dao.DiaryDao
 import app.sleepdiary.offline.data.db.SleepDiaryDatabase
+import app.sleepdiary.offline.data.diagnostics.DiagnosticLog
 import app.sleepdiary.offline.data.entity.*
 import app.sleepdiary.offline.domain.validation.DiaryValidator
 import app.sleepdiary.offline.domain.weekly.PeriodCalculator
@@ -21,14 +22,23 @@ enum class SaveFailure { INVALID_INPUT, BEFORE_TRACKING_START, WRITE_FAILED, REA
 class DiaryRepository(
     private val database: SleepDiaryDatabase,
     private val clock: Clock = Clock.systemDefaultZone(),
-    private val diaryDao: DiaryDao = database.diaryDao()
+    private val diaryDao: DiaryDao = database.diaryDao(),
+    private val diagnosticLog: DiagnosticLog? = null
 ) {
     private class ReadBackFailure : RuntimeException()
     private class BeforeStart : RuntimeException()
 
     suspend fun save(input: SleepDiaryEntry, confirmEstimateWarning: Boolean = false): SaveResult {
         val validation = DiaryValidator.validate(input)
-        if (!validation.canSave) return SaveResult.Failure(SaveFailure.INVALID_INPUT, input, validation.errors)
+        if (!validation.canSave) {
+            diagnosticLog?.record(
+                module = "DIARY",
+                code = "DIARY_INVALID_INPUT",
+                severity = "WARN",
+                context = mapOf("errorCount" to validation.errors.size.toString())
+            )
+            return SaveResult.Failure(SaveFailure.INVALID_INPUT, input, validation.errors)
+        }
         if (validation.consistencyWarning && !confirmEstimateWarning) return SaveResult.ValidationWarning(input)
         return try {
             val committed = database.withTransaction {
@@ -66,10 +76,26 @@ class DiaryRepository(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: BeforeStart) {
+            diagnosticLog?.record(
+                module = "DIARY",
+                code = "DIARY_BEFORE_TRACKING_START",
+                severity = "WARN"
+            )
             SaveResult.Failure(SaveFailure.BEFORE_TRACKING_START, input)
         } catch (_: ReadBackFailure) {
+            diagnosticLog?.record(
+                module = "DIARY",
+                code = "DIARY_READBACK_MISMATCH",
+                severity = "ERROR"
+            )
             SaveResult.Failure(SaveFailure.READ_BACK_FAILED, input)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            diagnosticLog?.record(
+                module = "DIARY",
+                code = "DIARY_WRITE_FAILED",
+                severity = "ERROR",
+                context = mapOf("errorClass" to error::class.java.simpleName)
+            )
             SaveResult.Failure(SaveFailure.WRITE_FAILED, input)
         }
     }

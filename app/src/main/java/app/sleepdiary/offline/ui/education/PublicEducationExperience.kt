@@ -1,8 +1,7 @@
 package app.sleepdiary.offline.ui.education
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
@@ -10,12 +9,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.sleepdiary.offline.data.entity.EducationBeliefRating
 import app.sleepdiary.offline.data.entity.EducationRecord
 import app.sleepdiary.offline.data.entity.EducationCommittedChoice
 import app.sleepdiary.offline.data.entity.WorkspaceRecord
@@ -27,6 +28,14 @@ import app.sleepdiary.offline.domain.model.Versions
 import app.sleepdiary.offline.domain.education.ContextualEducationSuggestion
 import app.sleepdiary.offline.share.EducationSummaryImageShare
 import app.sleepdiary.offline.ui.Action
+import app.sleepdiary.offline.ui.theme.LocalSleepDiaryPalette
+import app.sleepdiary.offline.ui.theme.OrangeCard
+import app.sleepdiary.offline.ui.theme.OrangeCardTone
+import app.sleepdiary.offline.ui.theme.OrangeGradientTitle
+import app.sleepdiary.offline.ui.theme.OrangeListRow
+import app.sleepdiary.offline.ui.theme.OrangePrimaryButton
+import app.sleepdiary.offline.ui.theme.OrangeSmallButton
+import app.sleepdiary.offline.ui.theme.SleepyMoon
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,6 +43,8 @@ import java.time.Instant
 import java.util.UUID
 
 private const val VERSION = "PUBLIC_EDUCATION_CONTENT_1.0-CANDIDATE"
+private val BELIEF_LABELS = listOf("完全不相信", "比较不相信", "一半一半", "比较相信", "非常相信")
+private fun beliefLabel(value: Int?): String? = value?.let { BELIEF_LABELS.getOrNull(it - 1) }
 private enum class EducationPage { HOME, EXPERIENCE, MAP, CHAPTER, SCENE, REVIEW, NOTES, NOTE_EDITOR, SUMMARY_IMAGE }
 
 @Composable
@@ -44,6 +55,7 @@ fun PublicEducationExperience(
     onShareSummary: ((List<String>) -> Unit)? = null,
     contextualSuggestion: ContextualEducationSuggestion? = null,
     onContextWhy: () -> Unit = {},
+    onDismissSuggestion: () -> Unit = {},
     initialExperienceId: String? = null,
     onInitialExperienceConsumed: () -> Unit = {}
 ) {
@@ -61,11 +73,6 @@ fun PublicEducationExperience(
     var error by remember { mutableStateOf<String?>(null) }
     var experiencePreview by remember { mutableStateOf<EducationChoicePreview?>(null) }
     var experiencePreviewChoiceId by remember { mutableStateOf<String?>(null) }
-
-    fun openOfficialSource(source: PublicEducationSource) {
-        val url = source.url ?: source.doi?.let { "https://doi.org/$it" }
-        if (url != null && url.startsWith("https://")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    }
 
     fun refresh() { revision++ }
     LaunchedEffect(repository, workspace, revision) {
@@ -107,56 +114,97 @@ fun PublicEducationExperience(
     val reviewById = remember(snapshot) { snapshot?.reviewStates.orEmpty().associateBy { it.contentId } }
     val savedChoiceByPrompt = remember(snapshot) { snapshot?.committedChoices.orEmpty().associateBy { it.promptContentId } }
     val assocByRecord = remember(snapshot) { snapshot?.records.orEmpty().associateBy { it.workspaceRecordId } }
+    val scrollState = rememberSaveable(currentPage, selectedId, saver = ScrollState.Saver) { ScrollState(0) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = ::back, modifier = Modifier.heightIn(min = 48.dp).testTag("education_back")) { Text("← 返回") }
+            OrangeSmallButton("← 返回", ::back, Modifier.testTag("education_back"))
             Text(if (currentPage == EducationPage.HOME) "随时可以停下" else "按自己的节奏了解", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp))
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (currentPage) {
                 EducationPage.HOME -> {
-                    Text("了解睡眠", style = MaterialTheme.typography.headlineMedium)
-                    Text("想看一点就看一点。这里介绍睡眠知识和 CBT-I 概念，不会诊断或替你制定治疗安排。")
+                    val palette = LocalSleepDiaryPalette.current
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            OrangeGradientTitle("了解睡眠")
+                            Text("想看一点就看一点。", style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant)
+                        }
+                        SleepyMoon(Modifier.size(50.dp))
+                    }
+                    Text("这里介绍睡眠知识和 CBT-I 概念，不会诊断或替你制定治疗安排。", style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant)
                     contextualSuggestion?.let { suggestion ->
-                        Text("可能和你最近有关", style = MaterialTheme.typography.titleLarge)
-                        Card(Modifier.fillMaxWidth().testTag("education_contextual_suggestion")) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(suggestion.question, style = MaterialTheme.typography.titleMedium)
-                                Text("来自本机日记的中性估计，只用于找到相关教育内容。")
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    TextButton(onClick = onContextWhy) { Text("为什么会看到这个？") }
-                                    TextButton(onClick = { go(EducationPage.EXPERIENCE, suggestion.experienceId) }) { Text("了解一下") }
+                        Text("也许可以想一想", style = MaterialTheme.typography.titleLarge)
+                        OrangeCard(Modifier.testTag("education_contextual_suggestion"), tone = OrangeCardTone.Accent) {
+                            Text(suggestion.question, style = MaterialTheme.typography.titleMedium)
+                            Text("来自本机日记的中性估计，只用于找到相关教育内容。", style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = onContextWhy) { Text("为什么会看到这个？") }
+                                TextButton(onClick = { go(EducationPage.EXPERIENCE, suggestion.experienceId) }) { Text("了解一下") }
+                                if (suggestion.topicId != null) {
+                                    TextButton(
+                                        onClick = onDismissSuggestion,
+                                        modifier = Modifier.testTag("education_contextual_suggestion_dismiss"),
+                                    ) { Text("不用了") }
                                 }
                             }
                         }
                     }
                     val position = snapshot?.positions?.firstOrNull { it.contentVersionId == VERSION }
-                    if (position != null) Action("继续上次", {
+                    if (position != null) OrangePrimaryButton("继续上次", {
                         val experience = EducationExperienceDefinitions.all.firstOrNull { it.sceneId == position.sceneContentId }
                         if (experience != null) go(EducationPage.EXPERIENCE, experience.id)
                         else if (catalog.nodes[position.sceneContentId]?.kind == "SCENE") go(EducationPage.SCENE, position.sceneContentId)
                         else error = "保存的学习位置在当前课程清单中不可用。请更新应用后重试。"
                     })
                     if (snapshot?.reviewStates.orEmpty().any { it.reviewState == "SAVED_FOR_REVIEW" }) Action("稍后再看", { go(EducationPage.REVIEW) })
+                    val beliefRatings = snapshot?.beliefRatings.orEmpty().filter { it.contentVersionId == VERSION }
+                    if (beliefRatings.isNotEmpty()) {
+                        Text("我的信念记录", style = MaterialTheme.typography.titleLarge)
+                        EducationExperienceDefinitions.all.forEach { experience ->
+                            val rating = beliefRatings.firstOrNull { it.beliefId == experience.beliefId } ?: return@forEach
+                            OrangeCard(Modifier.fillMaxWidth().testTag("belief_summary_${experience.id}")) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(experience.beliefStatement ?: experience.title, style = MaterialTheme.typography.titleSmall)
+                                    beliefLabel(rating.beforeValue)?.let { Text("之前：$it", style = MaterialTheme.typography.bodyMedium) }
+                                    beliefLabel(rating.afterValue)?.let { Text("现在：$it", style = MaterialTheme.typography.bodyMedium) }
+                                    if (rating.beforeValue != null && rating.afterValue == null) {
+                                        Text("还没有复评。", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant)
+                                    }
+                                    TextButton(
+                                        onClick = { go(EducationPage.EXPERIENCE, experience.id) },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) { Text("打开这个话题") }
+                                }
+                            }
+                        }
+                        Text("只记录你自己的选择，不打分、不评价。", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant)
+                    }
                     Text("随便了解", style = MaterialTheme.typography.titleLarge)
                     EducationExperienceDefinitions.all.forEach { experience ->
-                        OutlinedButton(onClick = {
+                        OrangeListRow(experience.title, onClick = {
                             experiencePreview = null; experiencePreviewChoiceId = null
                             go(EducationPage.EXPERIENCE, experience.id)
                             scope.launch { runCatching { repository?.updatePosition(VERSION, catalog.nodes.values.first { it.kind == "COURSE" }.id, experience.sceneId) }.onFailure { error = it.message } }
-                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("experience_${experience.id}")) { Text(experience.title) }
+                        }, modifier = Modifier.testTag("experience_${experience.id}"))
                     }
-                    Action("看看完整知识地图", { go(EducationPage.MAP) })
-                    Action("学习记录与笔记", { go(EducationPage.NOTES) })
+                    OrangeListRow("看看完整知识地图", { go(EducationPage.MAP) })
+                    OrangeListRow("学习记录与笔记", { go(EducationPage.NOTES) })
+                    Text("教育内容不解锁或启动 CBT-I 治疗。", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant)
                 }
                 EducationPage.EXPERIENCE -> {
                     val experience = checkNotNull(EducationExperienceDefinitions.all.firstOrNull { it.id == selectedId })
+                    val beliefRating = experience.beliefId?.let { beliefId ->
+                        snapshot?.beliefRatings.orEmpty().firstOrNull {
+                            it.contentVersionId == VERSION && it.beliefId == beliefId
+                        }
+                    }
                     EducationExperienceScreen(
                         experience = experience,
                         catalog = catalog,
                         progress = statusById[experience.sceneId],
                         reviewState = reviewById[experience.sceneId]?.reviewState,
+                        beliefRating = beliefRating,
                         savedReflection = snapshot?.records.orEmpty().firstOrNull { it.contentId == experience.sceneId && it.recordKind == "REFLECTION" && it.promptId == null }
                             ?.let { link -> notes.firstOrNull { it.id == link.workspaceRecordId } },
                         previewFeedback = experiencePreview?.let { catalog.nodes[it.choiceContentId] },
@@ -173,6 +221,14 @@ fun PublicEducationExperience(
                         onCommit = { value -> scope.launch { runCatching { repository?.commitChoice(value); refresh(); experiencePreview = null }.onFailure { error = it.message } } },
                         onComplete = { scope.launch { runCatching { if (statusById[experience.sceneId] == "COMPLETED") repository?.reopen(VERSION, experience.sceneId) else repository?.completeContent(VERSION, experience.sceneId); refresh() }.onFailure { error = it.message } } },
                         onReview = { scope.launch { runCatching { val current = reviewById[experience.sceneId]; if (current?.reviewState == "SAVED_FOR_REVIEW") repository?.removeReviewState(VERSION, experience.sceneId) else repository?.saveForReview(VERSION, experience.sceneId); refresh() }.onFailure { error = it.message } } },
+                        onSaveBeliefBefore = { value -> scope.launch { runCatching {
+                            val beliefId = checkNotNull(experience.beliefId)
+                            checkNotNull(repository).saveBeliefBefore(VERSION, beliefId, experience.id, value); refresh()
+                        }.onFailure { error = it.message ?: "这条评分没有保存" } } },
+                        onSaveBeliefAfter = { value -> scope.launch { runCatching {
+                            val beliefId = checkNotNull(experience.beliefId)
+                            checkNotNull(repository).saveBeliefAfter(VERSION, beliefId, experience.id, value); refresh()
+                        }.onFailure { error = it.message ?: "这条评分没有保存" } } },
                         onSaveReflection = { text -> scope.launch { runCatching {
                             require(text.isNotBlank())
                             val oldLink = snapshot?.records.orEmpty().firstOrNull { it.contentId == experience.sceneId && it.recordKind == "REFLECTION" && it.promptId == null }
@@ -181,22 +237,21 @@ fun PublicEducationExperience(
                             val record = WorkspaceRecord(id, old?.kind ?: "REFLECTION", "今天有没有发现自己其实仍然做成了一些事情？", text, old?.createdAtUtc ?: now, now, (old?.revision ?: 0) + 1)
                             val link = oldLink ?: EducationRecord(workspaceRecordId = id, contentVersionId = VERSION, contentId = experience.sceneId, promptId = null, recordKind = "REFLECTION", createdAtUtc = now)
                             checkNotNull(repository).saveAuthoredRecord(record, link); refresh()
-                        }.onFailure { error = it.message ?: "这条反思没有保存" } } },
-                        onSource = ::openOfficialSource
+                        }.onFailure { error = it.message ?: "这条反思没有保存" } } }
                     )
                 }
                 EducationPage.MAP -> {
                     val course = catalog.nodes.values.first { it.kind == "COURSE" }
-                    Text("知识地图", style = MaterialTheme.typography.headlineMedium)
+                    OrangeGradientTitle("知识地图")
                     Text(course.title, style = MaterialTheme.typography.titleLarge)
                     Text("课程按原有章节和场景组织。打开内容只保存阅读位置，不表示已完成、掌握或适合治疗。")
                     if (snapshot != null && snapshot!!.progress.isEmpty()) Text("还没有完成的学习内容。可以从下方知识地图或章节开始。")
-                    catalog.nodes.values.filter { it.kind == "MAP_ENTRY" }.forEach { MapEntry(it, catalog, ::openOfficialSource) }
+                    catalog.nodes.values.filter { it.kind == "MAP_ENTRY" }.forEach { MapEntry(it, catalog) }
                     catalog.nodes.values.firstOrNull { it.kind == "EXPORT_ELEMENT" && it.payload.optString("id") == "export/summary-image" }?.let { exportNode ->
                         Action(exportNode.title, { selectedSummaryIds = emptyList(); go(EducationPage.SUMMARY_IMAGE) })
                     }
                     catalog.nodes.values.filter { it.kind == "MAP_GROUP" }.sortedBy { it.payload.optInt("order", Int.MAX_VALUE) }.forEach { group ->
-                        Card(Modifier.fillMaxWidth()) {
+                        OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(group.title, style = MaterialTheme.typography.titleMedium)
                                 renderPayload(group.payload, "MAP_GROUP")
@@ -207,7 +262,7 @@ fun PublicEducationExperience(
                                     }
                                     Text(branch.title, style = MaterialTheme.typography.titleSmall)
                                     renderPayload(branch.payload, branch.kind)
-                                    LinkedKnowledgeEntries(branch, catalog, ::openOfficialSource)
+                                    LinkedKnowledgeEntries(branch, catalog)
                                     if (target != null) OutlinedButton(onClick = { go(if (target.kind == "SCENE") EducationPage.SCENE else EducationPage.CHAPTER, target.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                         Text(if (target.kind == "SCENE") "查看相关内容：${target.title}" else "打开章节：${target.title}", maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     } else Text("此地图节点尚未关联到公开课程内容。")
@@ -233,7 +288,7 @@ fun PublicEducationExperience(
                 }
                 EducationPage.CHAPTER -> {
                     val chapter = catalog.node(selectedId)
-                    Text(chapter.title, style = MaterialTheme.typography.headlineSmall)
+                    OrangeGradientTitle(chapter.title, style = MaterialTheme.typography.headlineSmall)
                     renderPayload(chapter.payload, chapter.kind)
                     catalog.children(chapter.id).filter { it.kind == "SCENE" }.forEach { scene ->
                         val status = when (statusById[scene.id]) { "COMPLETED" -> "已完成"; "IN_PROGRESS" -> "正在学习"; else -> "未开始" }
@@ -251,22 +306,25 @@ fun PublicEducationExperience(
                             repository?.updatePosition(VERSION, "COURSE-V4", scene.id)
                         }.onFailure { error = it.message }
                     }
-                    Text(scene.title, style = MaterialTheme.typography.headlineSmall)
-                    val isChapterTwoSimulation = scene.id == "SCENE-CH02-SIM" && scene.payload.optString("type") == "sim"
-                    if (isChapterTwoSimulation) {
-                        val spec = remember(scene.id) { buildSimulationSpec(scene, catalog) }
-                        SimulationBlock(spec)
-                    } else {
-                        renderPayload(scene.payload, scene.kind)
-                        val children = catalog.children(scene.id)
-                        children.filter { it.kind != "CHOICE" }.forEach { child ->
-                            when (child.kind) {
-                                "NOTE_PROMPT", "REFLECTION" -> EducationNotePrompt(child, scene, repository, workspace, assocByRecord, notes, ::refresh) { error = it }
-                                else -> EducationContentBlock(child, catalog, onSource = ::openOfficialSource)
+                    OrangeGradientTitle(scene.title, style = MaterialTheme.typography.headlineSmall)
+                    val simSpec = remember(scene.id, catalog) {
+                        if (scene.payload.optString("type") == "sim") buildSimulationSpec(scene, catalog) else null
+                    }
+                    when {
+                        simSpec != null && simSpec.hasInteractiveChoices() -> SimulationBlock(simSpec)
+                        simSpec != null -> ConceptSimulationBlock(simSpec)
+                        else -> {
+                            renderPayload(scene.payload, scene.kind)
+                            val children = catalog.children(scene.id)
+                            children.filter { it.kind != "CHOICE" }.forEach { child ->
+                                when (child.kind) {
+                                    "NOTE_PROMPT", "REFLECTION" -> EducationNotePrompt(child, scene, repository, workspace, assocByRecord, notes, ::refresh) { error = it }
+                                    else -> EducationContentBlock(child)
+                                }
                             }
+                            val choices = children.filter { it.kind == "CHOICE" }
+                            if (choices.isNotEmpty()) EducationChoiceBlock(scene, choices, savedChoiceByPrompt, reviewById, catalog, repository, ::refresh) { error = it }
                         }
-                        val choices = children.filter { it.kind == "CHOICE" }
-                        if (choices.isNotEmpty()) EducationChoiceBlock(scene, choices, savedChoiceByPrompt, reviewById, catalog, repository, ::refresh) { error = it }
                     }
                     val review = reviewById[scene.id]
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -275,7 +333,7 @@ fun PublicEducationExperience(
                         }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("education_review_toggle_${scene.id}")) { Text(if (review?.reviewState == "SAVED_FOR_REVIEW") "移出稍后复习" else "稍后复习") }
                         if (review?.reviewState == "SAVED_FOR_REVIEW") OutlinedButton(onClick = { scope.launch { runCatching { repository?.markReviewed(VERSION, scene.id); refresh() }.onFailure { error = it.message } } }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("education_mark_reviewed_${scene.id}")) { Text("已复习") }
                     }
-                    Action(if (statusById[scene.id] == "COMPLETED") "重新打开本节" else "完成本节并继续", {
+                    OrangePrimaryButton(if (statusById[scene.id] == "COMPLETED") "重新打开本节" else "完成本节并继续", {
                         scope.launch { runCatching {
                             if (statusById[scene.id] == "COMPLETED") repository?.reopen(VERSION, scene.id) else repository?.completeContent(VERSION, scene.id)
                             refresh()
@@ -285,15 +343,14 @@ fun PublicEducationExperience(
                             } else go(EducationPage.CHAPTER, chapter.id)
                         }.onFailure { error = it.message } }
                     }, modifier = Modifier.testTag("education_complete_${scene.id}"))
-                    SourceList(scene, catalog)
                 }
                 EducationPage.REVIEW -> {
-                    Text("稍后复习", style = MaterialTheme.typography.headlineSmall)
+                    OrangeGradientTitle("稍后复习", style = MaterialTheme.typography.headlineSmall)
                     val rows = snapshot?.reviewStates.orEmpty().filter { it.reviewState == "SAVED_FOR_REVIEW" }
                     if (rows.isEmpty()) Text("还没有保存为稍后复习的内容。")
                     rows.forEach { row ->
                         val node = catalog.nodes[row.contentId]
-                        if (node != null) Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                        if (node != null) OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(12.dp)) {
                             Text(node.title, style = MaterialTheme.typography.titleMedium)
                             Action("打开", { go(EducationPage.SCENE, catalog.enclosingScene(node.id) ?: node.id) })
                             OutlinedButton(onClick = { scope.launch { runCatching { repository?.markReviewed(VERSION, node.id); refresh() }.onFailure { error = it.message } } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("已复习") }
@@ -303,12 +360,12 @@ fun PublicEducationExperience(
                     snapshot?.reviewStates.orEmpty().filter { it.reviewState == "REVIEWED" }.forEach { row -> Text("已复习：${catalog.nodes[row.contentId]?.title ?: row.contentId}") }
                 }
                 EducationPage.NOTES -> {
-                    Text("学习记录与笔记", style = MaterialTheme.typography.headlineSmall)
+                    OrangeGradientTitle("学习记录与笔记", style = MaterialTheme.typography.headlineSmall)
                     val links = snapshot?.records.orEmpty()
                     if (links.isEmpty()) Text("还没有保存的学习笔记。")
                     links.forEach { link ->
                         val record = notes.firstOrNull { it.id == link.workspaceRecordId } ?: return@forEach
-                        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(record.title, style = MaterialTheme.typography.titleMedium)
                             Text("关联内容：${catalog.nodes[link.contentId]?.title ?: link.contentId}")
                             Text(record.body)
@@ -322,10 +379,10 @@ fun PublicEducationExperience(
                     val record = notes.firstOrNull { it.id == selectedNoteId }
                     var title by rememberSaveable(selectedNoteId) { mutableStateOf(record?.title ?: "") }
                     var body by rememberSaveable(selectedNoteId) { mutableStateOf(record?.body ?: "") }
-                    Text("编辑学习笔记", style = MaterialTheme.typography.headlineSmall)
-                    OutlinedTextField(title, { title = it }, label = { Text("标题") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(body, { body = it }, label = { Text("个人记录") }, minLines = 5, modifier = Modifier.fillMaxWidth())
-                    Action("保存", { scope.launch { runCatching {
+                    OrangeGradientTitle("编辑学习笔记", style = MaterialTheme.typography.headlineSmall)
+                    OutlinedTextField(title, { title = it }, label = { Text("标题") }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(body, { body = it }, label = { Text("个人记录") }, minLines = 5, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
+                    OrangePrimaryButton("保存", { scope.launch { runCatching {
                         val link = assocByRecord[selectedNoteId] ?: error("此记录已解除学习关联")
                         val now = Instant.now().toString()
                         repository?.saveAuthoredRecord(record!!.copy(title = title, body = body, updatedAtUtc = now, revision = record.revision + 1), link)
@@ -334,7 +391,7 @@ fun PublicEducationExperience(
                 }
                 EducationPage.SUMMARY_IMAGE -> {
                     val chapters = catalog.nodes.values.filter { it.kind == "CHAPTER" }.sortedBy { it.payload.optInt("order", Int.MAX_VALUE) }
-                    Text("学习总结图片", style = MaterialTheme.typography.headlineSmall)
+                    OrangeGradientTitle("学习总结图片", style = MaterialTheme.typography.headlineSmall)
                     Text("请选择要分享的学习主题。图片只显示你勾选的主题名称，不包含课程正文、个人笔记、日记、安全问询或治疗数据。")
                     chapters.forEach { chapter ->
                         val checked = chapter.id in selectedSummaryIds
@@ -366,63 +423,46 @@ fun PublicEducationExperience(
             }
         }
     }
-    if (message != null) AlertDialog(onDismissRequest = { message = null }, text = { Text(message!!) }, confirmButton = { TextButton(onClick = { message = null }) { Text("知道了") } })
-    if (error != null) AlertDialog(onDismissRequest = { error = null }, title = { Text("操作未完成") }, text = { Text(error ?: "") }, confirmButton = { TextButton(onClick = { error = null }) { Text("知道了") } })
+    if (message != null) AlertDialog(onDismissRequest = { message = null }, text = { Text(message!!) }, confirmButton = { Button(onClick = { message = null }) { Text("知道了") } })
+    if (error != null) AlertDialog(onDismissRequest = { error = null }, title = { Text("操作未完成") }, text = { Text(error ?: "") }, confirmButton = { Button(onClick = { error = null }) { Text("知道了") } })
 }
 
 @Composable
-private fun MapEntry(node: PublicEducationNode, catalog: PublicEducationCatalog, onSource: (PublicEducationSource) -> Unit) {
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun MapEntry(node: PublicEducationNode, catalog: PublicEducationCatalog) {
+    OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(node.title, style = MaterialTheme.typography.titleMedium); renderPayload(node.payload, node.kind)
-        LinkedKnowledgeEntries(node, catalog, onSource)
+        LinkedKnowledgeEntries(node, catalog)
     } }
 }
 
 @Composable
-private fun LinkedKnowledgeEntries(parent: PublicEducationNode, catalog: PublicEducationCatalog, onSource: (PublicEducationSource) -> Unit) {
+private fun LinkedKnowledgeEntries(parent: PublicEducationNode, catalog: PublicEducationCatalog) {
     val ids = parent.payload.optJSONArray("entryIds") ?: return
     for (i in 0 until ids.length()) {
         val reference = ids.optString(i)
         val entry = catalog.nodes.values.firstOrNull { it.kind == "KNOWLEDGE_ENTRY" && (it.id == reference || it.payload.optString("id") == reference) }
-        if (entry != null) EducationContentBlock(entry, catalog, onSource = onSource)
+        if (entry != null) EducationContentBlock(entry)
     }
 }
 
 @Composable
-private fun EducationContentBlock(node: PublicEducationNode, catalog: PublicEducationCatalog, onSource: (PublicEducationSource) -> Unit) {
+private fun EducationContentBlock(
+    node: PublicEducationNode
+) {
     var expanded by rememberSaveable(node.id) { mutableStateOf(node.kind in setOf("SAFETY_NOTICE", "COGNITIVE_EXERCISE", "SIM_STAGE")) }
-    Card(Modifier.fillMaxWidth()) {
+    OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(node.title, style = MaterialTheme.typography.titleMedium)
             if (node.kind in setOf("CONTENT_BLOCK", "EVIDENCE_CLAIM", "KNOWLEDGE_ENTRY")) {
-                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (expanded) "收起详细解释" else "展开详细解释") }
+                OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (expanded) "收起详细解释" else "展开详细解释") }
                 if (expanded) renderPayload(node.payload, node.kind)
             } else if (node.kind in setOf("SPECIAL_BLOCK", "SAFETY_NOTICE", "COGNITIVE_EXERCISE", "SIM_STAGE", "SIM_OUTCOME", "CHECKLIST_GROUP", "CHECKLIST_ITEM", "ANALYZER_CASE", "ANALYZER_LEVEL", "ANALYZER_DIMENSION", "SIM_METER", "MAP_ENTRY", "MAP_BRANCH", "MAP_GROUP")) {
                 renderPayload(node.payload, node.kind)
             } else {
-                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (expanded) "收起说明" else "展开说明") }
+                OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (expanded) "收起说明" else "展开说明") }
                 if (expanded) renderPayload(node.payload, node.kind)
             }
-            SourceList(node, catalog, onSource)
         }
-    }
-}
-
-@Composable
-private fun SourceList(node: PublicEducationNode, catalog: PublicEducationCatalog, onSource: (PublicEducationSource) -> Unit = {}) {
-    val refs = node.sourceRefs
-    if (refs.length() == 0) return
-    var open by rememberSaveable(node.id) { mutableStateOf(false) }
-    TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (open) "收起来源" else "来源与依据") }
-    if (open) for (i in 0 until refs.length()) {
-        val ref = refs.getJSONObject(i); val source = catalog.sources[ref.getString("sourceId")] ?: continue
-        Text(source.shortName.ifBlank { source.title }, style = MaterialTheme.typography.titleSmall)
-        Text(source.organization)
-        source.version?.let { Text(it) }; source.journal?.let { Text(it) }
-        Text("用途：${source.usage}")
-        ref.optString("locator").takeIf(String::isNotBlank)?.let { Text("相关位置：$it") }
-        if (!source.url.isNullOrBlank()) TextButton(onClick = { onSource(source) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("打开官方来源") }
-        HorizontalDivider()
     }
 }
 
@@ -450,14 +490,13 @@ private fun EducationChoiceBlock(
         }
         preview?.let { value ->
             val selected = choices.firstOrNull { it.id == value.choiceContentId }
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+            OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(14.dp)) {
                 Text("预览：${selected?.title.orEmpty()}", style = MaterialTheme.typography.titleSmall)
                 val feedback = selected?.payload?.optJSONObject("preview")?.optJSONObject("feedback")
                 feedback?.optString("perspective")?.takeIf(String::isNotBlank)?.let { Text(it) }
                 feedback?.optString("plainExplanation")?.takeIf(String::isNotBlank)?.let { Text(it) }
                 feedback?.optString("educationalBoundary")?.takeIf(String::isNotBlank)?.let { Text(it) }
                 Text("此预览暂时只在当前页面显示，尚未写入学习记录。", style = MaterialTheme.typography.bodySmall)
-                selected?.let { SourceList(it, catalog) }
                 selected?.let { choice -> catalog.children(choice.id).filter { it.kind == "REVIEW_ITEM" }.forEach { reviewItem ->
                     val row = reviews[reviewItem.id]
                     Text(reviewItem.title, style = MaterialTheme.typography.titleSmall)
@@ -500,12 +539,12 @@ private fun EducationNotePrompt(
     val old = linked?.let { link -> notes.firstOrNull { it.id == link.workspaceRecordId } }
     var text by rememberSaveable(prompt.id, old?.id, old?.updatedAtUtc) { mutableStateOf(old?.body.orEmpty()) }
     var expanded by rememberSaveable(prompt.id) { mutableStateOf(old != null) }
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(prompt.title, style = MaterialTheme.typography.titleMedium)
         Text(prompt.payload.optString("placeholder").ifBlank { "按自己的想法写几句即可，不需要标准答案。" })
         if (!expanded) OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("education_note_toggle_${prompt.id}")) { Text(if (old == null) "写一条个人记录：${prompt.title}" else "编辑这条个人记录：${prompt.title}") }
         if (expanded) {
-            OutlinedTextField(text, { text = it }, minLines = 3, label = { Text("只保存你主动写下的内容") }, modifier = Modifier.fillMaxWidth().testTag("education_note_${prompt.id}"))
+            OutlinedTextField(text, { text = it }, minLines = 3, shape = MaterialTheme.shapes.small, label = { Text("只保存你主动写下的内容") }, modifier = Modifier.fillMaxWidth().testTag("education_note_${prompt.id}"))
             Action(if (old == null) "保存到我的学习记录" else "保存修改", {
                 scope.launch { runCatching {
                     require(!text.isBlank()) { "请先输入个人记录，或关闭此编辑框。" }
@@ -528,11 +567,47 @@ private fun EducationNotePrompt(
 }
 
 @Composable
+private fun BeliefRatingCard(
+    title: String,
+    question: String,
+    selected: Int?,
+    testTagPrefix: String,
+    onSelect: (Int) -> Unit
+) {
+    OrangeCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(question, style = MaterialTheme.typography.bodyMedium)
+            BELIEF_LABELS.forEachIndexed { index, label ->
+                val value = index + 1
+                if (selected == value) {
+                    Button(
+                        onClick = { onSelect(value) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("${testTagPrefix}_$value")
+                    ) { Text(label) }
+                } else {
+                    OutlinedButton(
+                        onClick = { onSelect(value) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("${testTagPrefix}_$value")
+                    ) { Text(label) }
+                }
+            }
+            Text(
+                "可以跳过，不会影响阅读。只记录你自己的选择，不打分、不评价。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 private fun EducationExperienceScreen(
     experience: EducationExperienceDefinition,
     catalog: PublicEducationCatalog,
     progress: String?,
     reviewState: String?,
+    beliefRating: EducationBeliefRating?,
     savedReflection: WorkspaceRecord?,
     previewFeedback: PublicEducationNode?,
     preview: EducationChoicePreview?,
@@ -542,23 +617,32 @@ private fun EducationExperienceScreen(
     onCommit: (EducationChoicePreview) -> Unit,
     onComplete: () -> Unit,
     onReview: () -> Unit,
-    onSaveReflection: (String) -> Unit,
-    onSource: (PublicEducationSource) -> Unit
+    onSaveBeliefBefore: (Int) -> Unit,
+    onSaveBeliefAfter: (Int) -> Unit,
+    onSaveReflection: (String) -> Unit
 ) {
     var deeper by rememberSaveable(experience.id) { mutableStateOf(false) }
-    var sourceExpanded by rememberSaveable(experience.id) { mutableStateOf(false) }
     val main = catalog.node(experience.sceneId)
     val payload = main.payload
     val knowledge = experience.contentIds.firstOrNull { it.startsWith("KNOWLEDGE-") }?.let(catalog::node)
     val detail = experience.contentIds.firstOrNull { it.startsWith("CONTENT-BLOCK-") }?.let(catalog::node)
     val answer = payload.optString("perspective").ifBlank { payload.optString("text") }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(experience.title, style = MaterialTheme.typography.headlineSmall)
+        OrangeGradientTitle(experience.title, style = MaterialTheme.typography.headlineSmall)
+        if (experience.beliefId != null) {
+            BeliefRatingCard(
+                title = "开始前，先记一下",
+                question = "你现在有多相信：${experience.beliefStatement ?: experience.title}",
+                selected = beliefRating?.beforeValue,
+                testTagPrefix = "belief_before",
+                onSelect = onSaveBeliefBefore
+            )
+        }
         if (experience.id == "cbti_basics") {
             Text(catalog.node("SCENE-PROLOGUE-WHAT").payload.optString("perspective"))
             Text(knowledge?.payload?.optString("why").orEmpty())
         } else {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("想一想", style = MaterialTheme.typography.labelLarge)
                 Text(payload.optString("belief"), style = MaterialTheme.typography.titleMedium)
                 Text(answer, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -582,19 +666,37 @@ private fun EducationExperienceScreen(
                 if (detail != null) {
                     TextButton(onClick = { deeper = false; deeper = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("这在 CBT-I 里怎么理解？") }
                     Text(detail.payload.optString("body"))
-                    SourceList(detail, catalog)
                 }
             }
         }
 
         if (experience.id == "bad_night") {
             var reflection by rememberSaveable(experience.id, savedReflection?.id, savedReflection?.updatedAtUtc) { mutableStateOf(savedReflection?.body.orEmpty()) }
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("如果愿意，也可以想一想")
                 Text("今天有没有发现自己其实仍然做成了一些事情？")
-                OutlinedTextField(reflection, { reflection = it }, label = { Text("可选，不写也可以") }, minLines = 2, modifier = Modifier.fillMaxWidth().testTag("experience_reflection"))
+                OutlinedTextField(reflection, { reflection = it }, label = { Text("可选，不写也可以") }, minLines = 2, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().testTag("experience_reflection"))
                 if (reflection.isNotBlank()) OutlinedButton(onClick = { onSaveReflection(reflection) }, modifier = Modifier.heightIn(min = 48.dp).testTag("experience_save_reflection")) { Text("保存这条反思") }
             } }
+        }
+
+        if (experience.beliefId != null && beliefRating?.beforeValue != null) {
+            BeliefRatingCard(
+                title = "现在呢？",
+                question = "如果愿意，可以再记一次。",
+                selected = beliefRating.afterValue,
+                testTagPrefix = "belief_after",
+                onSelect = onSaveBeliefAfter
+            )
+            if (beliefRating.afterValue != null) {
+                OrangeCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("之前：${beliefLabel(beliefRating.beforeValue)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("现在：${beliefLabel(beliefRating.afterValue)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("只记录你自己的选择，不打分、不评价。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
 
         if (experience.choicePromptId != null) {
@@ -605,7 +707,7 @@ private fun EducationExperienceScreen(
                 OutlinedButton(onClick = { onPreview(choice) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("experience_choice_${choice.id}")) { Text(choice.title) }
             }
             val value = previewFeedback
-            if (value != null) Card(Modifier.fillMaxWidth().testTag("experience_preview")) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (value != null) OrangeCard(Modifier.fillMaxWidth().testTag("experience_preview"), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("先看看这个想法", style = MaterialTheme.typography.titleMedium)
                 Text(value.title)
                 Text(main.payload.optString("perspective"))
@@ -618,7 +720,7 @@ private fun EducationExperienceScreen(
             committedChoice?.let { saved -> Text("已明确保存的选择：${catalog.nodes[saved.choiceContentId]?.title.orEmpty()}") }
         }
 
-        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OrangeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("带走一句", style = MaterialTheme.typography.titleSmall)
             Text(if (experience.id == "cbti_basics") knowledge?.payload?.optString("plain").orEmpty() else payload.optString("reframe").ifBlank { answer })
         } }
@@ -626,11 +728,6 @@ private fun EducationExperienceScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onReview, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(if (reviewState == "SAVED_FOR_REVIEW") "移出稍后再看" else "稍后再看") }
             Button(onClick = onComplete, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("experience_complete_${experience.id}")) { Text(if (progress == "COMPLETED") "重新打开" else "完成") }
-        }
-        TextButton(onClick = { sourceExpanded = !sourceExpanded }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (sourceExpanded) "收起依据与来源" else "依据与来源") }
-        if (sourceExpanded) {
-            if (experience.id == "cbti_basics") knowledge?.let { SourceList(it, catalog, onSource) }
-            else SourceList(main, catalog, onSource)
         }
     }
 }

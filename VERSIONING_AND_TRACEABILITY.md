@@ -159,3 +159,39 @@ Current actual baseline is App `0.2.2`, Room `6`, `BACKUP_3.0`, and CBT-I Protoc
 P2A freezes the future additive Education data versions: Room `7`, `EDUCATION_DATA_1.0`, `BACKUP_3.1`, and `EDUCATION_EXPORT_1.0`. These targets do not describe already-running code. `BACKUP_1.0`, `BACKUP_1.1`, `BACKUP_2.0`, `BACKUP_2.1`, and `BACKUP_3.0` remain immutable historic definitions and remain import-compatible. P2B must add new schema/sample files rather than overwrite those history artifacts.
 
 Education's five persisted concepts are `EducationProgress`, `EducationCommittedChoice`, `EducationReviewState`, the one-to-one `EducationRecord → WorkspaceRecord` association, and `EducationPosition`. `EducationContentVersion` stays in the packaged static registry; `EducationExport` is a temporary projection. Preview is transient and only explicit Commit persists a choice. A clear milestone action may commit progress; opening, scrolling or automatic navigation may not mark completion. Education may not write or affect Diary, Safety or Treatment and collects no dwell time, scroll history/percentage, click trail, streak or engagement score. Full row and compatibility semantics are in `EDUCATION_USER_DATA_CONTRACT.md`.
+
+## 16. Public UX 2.x cognitive link version objects (2026-11-09)
+
+This increment adds deterministic education topic matching. It does not change Room, Diary/Safety/Weekly schemas, `BACKUP_3.1`, `EDUCATION_DATA_1.0`, `EDUCATION_EXPORT_1.0`, or `CBT-I Protocol = NONE`.
+
+Independent version objects:
+
+```text
+COGNITIVE_LINK_RULE_1.0
+TOPIC_CATALOG_1.0
+DIARY_NEUTRAL_SIGNAL_1.0
+LEARNING_SIGNAL_1.0
+TOPIC_SUGGESTION_1.0
+```
+
+Active rules are `RECENT_SHORT_ESTIMATED_SLEEP_TO_COGNITIVE_EXPERIENCE_2` version `1.0` and `RECENT_LOW_SUBJECTIVE_QUALITY_TO_COGNITIVE_EXPERIENCE_1` version `1.0`. The retired v1 short-sleep rule ID remains documented and must not be reused. The topic catalog references existing immutable Education content IDs and does not copy course body or source locators.
+
+The new local dismissal/opt-out preference is not Room/backup data. Any future change to thresholds, input signals, output meaning, or rule priority requires a new rule version; changing only user-facing copy still requires review and a new catalog/rule descriptor where applicable. The cognitive link layer must not write Diary, Safety, Treatment, or Education user state.
+
+## 17. Public UX 2.x bedtime reuse (2026-11-09)
+
+New diary forms may prefill only `bedEnteredAtLocal` from the latest saved, currently valid diary entry. The date is mapped by the same relative offset (previous evening or after midnight). This is a form-state convenience and does not change `DIARY_1.0`, Room schema, backup format, `WEEKLY_1.0`, Safety, Treatment, or any medical rule. The prefilled value is not a picker anchor: it is a form answer and is saved if the user does not change it. Other diary fields remain UNANSWERED. Editing an existing entry does not re-prefill.
+
+## 18. Belief rating versions (2026-11-09)
+
+This increment adds one additive Education table and its backup/export support:
+
+```text
+Room 7 → 8: education_belief_rating
+Room 8 → 9: technical AppState backup marker update only
+EDUCATION_DATA_1.0 → EDUCATION_DATA_1.1
+BACKUP_3.1 → BACKUP_3.2
+EDUCATION_EXPORT_1.0 → EDUCATION_EXPORT_1.1
+```
+
+`BACKUP_3.2` adds `educationBeliefRatings[]`; old `BACKUP_1.0`–`3.1` restore this collection empty. `EDUCATION_EXPORT_1.1` adds `beliefRatings[]`; the UI entry point is pending and no rating is written until it is implemented. Diary, Safety, Weekly, Treatment and the existing Education tables keep their prior meaning. `CBT-I Protocol` remains `NONE`.

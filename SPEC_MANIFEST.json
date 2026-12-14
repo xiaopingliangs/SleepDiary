@@ -1,6 +1,6 @@
 {
-  "specVersion": "SPEC-0.2.2",
-  "targetAppVersion": "0.2.2",
+  "specVersion": "SPEC-0.3.0",
+  "targetAppVersion": "0.3.0",
   "evidenceReviewDate": "2026-09-08",
   "cbtiProtocolVersion": "NONE",
   "files": [
@@ -21,8 +21,8 @@
     },
     {
       "path": "DATA_SCHEMA.md",
-      "sha256": "daa1023434a0400ee5119e5f6149532c8cdd7ba11cdf6a931e83b9f129ee7df1",
-      "bytes": 13716
+      "sha256": "af551ff1fa1803da5bb79ee5f930e89a4a7f0ceddfa9c49e7cbd6a89f0a93bda",
+      "bytes": 15104
     },
     {
       "path": "EVIDENCE.md",
@@ -41,28 +41,28 @@
     },
     {
       "path": "README.md",
-      "sha256": "2ad7341a4200533c49affca4ae79e9e5cfdec73f535b90a0f7d6d47d236cc41a",
-      "bytes": 7019
+      "sha256": "3ae7936fb449a05d034247bc265e054d4c28725e100705f9fe3b9fc08abd0f3d",
+      "bytes": 8688
     },
     {
       "path": "SELF_CHECK.json",
-      "sha256": "0426e088ea28727e9c7b9439e42b3046638c2988f0569378797049a12379b233",
-      "bytes": 1973
+      "sha256": "ed32c195548f7ed66d72eefce096aea54b2015ac9212e4b03fbc173998ba9300",
+      "bytes": 3834
     },
     {
       "path": "TEST_PLAN.md",
-      "sha256": "00cba2ad365947c0b62eb418193d7fdaa414d6b16016957ad644b53369af19a7",
-      "bytes": 20390
+      "sha256": "3741ed48ff6ca4d25b40c512ac18961129b8afc14f477adc2b4a2bd5b42d96e8",
+      "bytes": 30025
     },
     {
       "path": "UX_SPEC.md",
-      "sha256": "2ef776fdfcbf02ac9edd9d1f0b79070465d6ed85b5e5dbe04562234111556947",
-      "bytes": 32474
+      "sha256": "cb5d0279e600c532cd53079a805946ef50c97b025efc63de3bbbf6da98ce17c7",
+      "bytes": 42186
     },
     {
       "path": "VERSIONING_AND_TRACEABILITY.md",
-      "sha256": "2ed1e7cd2ae680ed3d9776041964785889a865f53cbd2ab63b1c02170d158094",
-      "bytes": 8508
+      "sha256": "98b306f56988450218a0b502c81fd0509eab92e7a8e80ba09160630a5498925f",
+      "bytes": 10954
     },
     {
       "path": "samples/backup-v1.example.json",
@@ -126,7 +126,7 @@
     },
     {
       "path": "version.properties",
-      "sha256": "2f09c0bcbf33d4042c291827898bc6e3c5f8e01c47c5c3ddf3d7e4806c0de82c",
+      "sha256": "cbd507797edb4cd3813ba5cc0cf7153595ec791db7f6f0e62c30e0d2a71ef9ee",
       "bytes": 399
     },
     {
@@ -181,33 +181,33 @@
     },
     {
       "path": "EDUCATION_SPEC.md",
-      "sha256": "7111acb7174c243773c14323b66d52d276b68dadb774d7815043ddf4e40f7ad7",
-      "bytes": 11973
+      "sha256": "fa7810544bd37820d2cfe09593483655f80ec5265bcaba248f1c23ba6197481b",
+      "bytes": 17411
     },
     {
       "path": "EDUCATION_CONTENT_ARCHITECTURE.md",
-      "sha256": "18b9c33d8d15c16355140716ff83a016c87ab1f569a2e4b905a61bdb42a99fd3",
-      "bytes": 15038
+      "sha256": "ce166de560d9e9e352249eea6d28c36937a5aac0214902d33669d444a87e648f",
+      "bytes": 16070
     },
     {
       "path": "EDUCATION_USER_DATA_CONTRACT.md",
-      "sha256": "f900dd2e108a339e6711b69a5580af63815cbb9aa9cb63c19c0af28f17061995",
-      "bytes": 16491
+      "sha256": "e1169568c68d3d4ac634b743d8bfce74256a56342fc8b41be41830c91b48c040",
+      "bytes": 17998
     },
     {
       "path": "PUBLIC_ARCHITECTURE.md",
-      "sha256": "3f8feee08583659ebc8b52cbf7c082ae5cd9911b0f6dc6aeba8f6d5de2ae72ff",
-      "bytes": 8539
+      "sha256": "5b9084d73e5622c634362a8282f9c1d02f05c80f4372157c189682fcf2de8c21",
+      "bytes": 14329
     },
     {
       "path": "PUBLIC_PRODUCT_SPEC.md",
-      "sha256": "0b0907073d2cc523de8e3c63f3b388aa7f878eb14e427b40feb79194ba1cb957",
-      "bytes": 10719
+      "sha256": "70d0318bd68592871b874fc43d334aae7add256ba1f574b01e5e8e36ad669f26",
+      "bytes": 12550
     },
     {
       "path": "PUBLIC_REQUIREMENTS_MATRIX.md",
-      "sha256": "fe08b687d1bd1f7e5fd5503bb994627671d6287101ce62592db9a6ad09f7ee71",
-      "bytes": 14377
+      "sha256": "a0564d51b57d4b4ef7767f5b685040f732fdad14dfbbe8186ba40ef4b7c81250",
+      "bytes": 17646
     },
     {
       "path": "V4_PUBLIC_CONTENT_MATRIX.md",
@@ -233,6 +233,31 @@
       "path": "app/schemas/app.sleepdiary.offline.data.db.SleepDiaryDatabase/7.json",
       "sha256": "a4b837a2cf1603d1f00eee372b74b071ec5d57462cbe425724e6b5909d7a4b7f",
       "bytes": 36613
+    },
+    {
+      "path": "app/schemas/app.sleepdiary.offline.data.db.SleepDiaryDatabase/8.json",
+      "sha256": "a014d36d49cfb28889626678f0ae569d29113223158118affb836f9b4dd4fd8f",
+      "bytes": 38835
+    },
+    {
+      "path": "schemas/backup-v3.2.schema.json",
+      "sha256": "58a706d47241e923c22bf617829ec52e2477ac0d8550f4b9ee54f76c0746e0f3",
+      "bytes": 194921
+    },
+    {
+      "path": "samples/backup-v3.2.example.json",
+      "sha256": "c53fe167b482f513bb6fd1336f03c5157a1486133fc2fe11ab88a3a57ca9229a",
+      "bytes": 7905
+    },
+    {
+      "path": "schemas/education-export-v1.1.schema.json",
+      "sha256": "1bbaeed8bd5b9ddcdd83c48e14d1d4fdac17fb35ab01b225b0adec4cbb35debe",
+      "bytes": 31809
+    },
+    {
+      "path": "app/schemas/app.sleepdiary.offline.data.db.SleepDiaryDatabase/9.json",
+      "sha256": "88fe6fd48ca503d1106e0d9ecd4a44ef0eeffbd0acd5cadc91ab2a7bf705a432",
+      "bytes": 38835
     }
   ]
 }

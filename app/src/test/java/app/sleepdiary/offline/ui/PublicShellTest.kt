@@ -1,5 +1,6 @@
 package app.sleepdiary.offline.ui
 
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import app.sleepdiary.offline.data.entity.SleepDiaryEntry
 import java.util.UUID
 import app.sleepdiary.offline.ui.theme.SleepDiaryTheme
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +32,11 @@ import org.robolectric.annotation.Config
 @Config(sdk=[34],qualifiers="w411dp-h891dp-xxhdpi")
 class PublicShellTest {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+
+    @Before fun resetEducationMatchingPreference() {
+        compose.activity.getSharedPreferences("public_education_matching", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+    }
 
     private class Store:StoreContract {
         var safetySaveCalls = 0
@@ -88,6 +95,11 @@ class PublicShellTest {
         compose.onNodeWithTag("public_tab_education").performClick()
         compose.onNodeWithTag("public_tab_me").performClick()
         compose.onNodeWithText("隐私说明").assertExists()
+        compose.onNodeWithText("字体大小").assertExists()
+        compose.onAllNodesWithText("了解内容偏好").assertCountEquals(0)
+        compose.onAllNodesWithText("导出与恢复").assertCountEquals(0)
+        compose.onAllNodesWithText("隐私与说明").assertCountEquals(0)
+        compose.onAllNodesWithText("个人记录").assertCountEquals(1)
         compose.onNodeWithTag("public_tab_today").performClick()
         compose.onNodeWithText("记录昨晚睡眠").assertExists()
     }
@@ -108,22 +120,26 @@ class PublicShellTest {
         assertEquals(0,store.safetySaveCalls)
     }
 
+    private fun contextSource() = diary("2026-09-09", UUID.nameUUIDFromBytes("context-source".toByteArray()).toString()).copy(
+        bedEnteredAtLocal = "2026-09-08T23:30",
+        trySleepAtLocal = "2026-09-09T00:00",
+        finalAwakeningAtLocal = "2026-09-09T04:00",
+        outOfBedAtLocal = "2026-09-09T07:00",
+        sleepOnsetLatencyMin = 30,
+        wakeAfterSleepOnsetMin = 30
+    )
+
     @Test fun recentDiaryShowsOneLocalEducationSuggestionAndOptOutPersistsWithoutChangingDiary(){
-        val source = diary("2026-09-09", UUID.nameUUIDFromBytes("context-source".toByteArray()).toString()).copy(
-            bedEnteredAtLocal = "2026-09-08T23:30",
-            trySleepAtLocal = "2026-09-09T00:00",
-            finalAwakeningAtLocal = "2026-09-09T04:00",
-            outOfBedAtLocal = "2026-09-09T07:00",
-            sleepOnsetLatencyMin = 30,
-            wakeAfterSleepOnsetMin = 30
-        )
-        val store = Store().apply { rows = listOf(source) }
+        val source = contextSource()
+        val older = diary("2026-09-07", UUID.nameUUIDFromBytes("context-older".toByteArray()).toString())
+        val middle = diary("2026-09-08", UUID.nameUUIDFromBytes("context-middle".toByteArray()).toString())
+        val store = Store().apply { rows = listOf(older, middle, source) }
         lateinit var model: DiaryViewModel
         compose.runOnUiThread { model = DiaryViewModel(store, SavedStateHandle(), clockOn("2026-09-09")) }
         compose.setContent { SleepDiaryTheme { SleepDiaryApp(model, {}) } }
         compose.waitUntil(5000) { model.state.value.page != HomePage.LOADING }
         compose.onNodeWithTag("today_contextual_education").assertExists()
-        compose.onNodeWithText("一晚睡得很少，第二天真的一定会很糟吗？").assertExists()
+        compose.onNodeWithText("一晚睡差，第二天真的一定完了吗？").assertExists()
         compose.onNodeWithText("为什么会看到这个？").performClick()
         compose.onNodeWithText("匹配只在本机完成，不会上传。这不是诊断，也不是治疗建议。", substring = true).assertExists()
         compose.onNodeWithText("知道了").performClick()
@@ -131,10 +147,10 @@ class PublicShellTest {
         compose.waitUntil(5000) { compose.onAllNodesWithText("一晚睡差，第二天真的一定完了吗？").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("← 返回").performClick()
         compose.onNodeWithTag("education_contextual_suggestion").assertExists()
-        compose.onNodeWithText("可能和你最近有关").assertExists()
+        compose.onNodeWithText("也许可以想一想").assertExists()
         compose.onNodeWithText("了解一下").performClick()
         compose.waitUntil(5000) { compose.onAllNodesWithText("一晚睡差，第二天真的一定完了吗？").fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(listOf(source), store.rows)
+        assertEquals(setOf(source.id, older.id, middle.id), store.rows.map { it.id }.toSet())
         assertEquals(0, store.safetySaveCalls)
 
         compose.onNodeWithTag("public_tab_me").performClick()
@@ -142,6 +158,26 @@ class PublicShellTest {
         compose.onNodeWithTag("public_tab_today").performClick()
         compose.onNodeWithTag("today_contextual_education").assertDoesNotExist()
         assertFalse(ContextualEducationPreference(compose.activity).isEnabled())
-        assertEquals(listOf(source), store.rows)
+        assertEquals(setOf(source.id, older.id, middle.id), store.rows.map { it.id }.toSet())
+    }
+
+    @Test fun dismissingSuggestionHidesItAndPersistsLocallyWithoutChangingDiary() {
+        val source = contextSource()
+        val older = diary("2026-09-07", UUID.nameUUIDFromBytes("context-dismiss-older".toByteArray()).toString())
+        val middle = diary("2026-09-08", UUID.nameUUIDFromBytes("context-dismiss-middle".toByteArray()).toString())
+        val store = Store().apply { rows = listOf(older, middle, source) }
+        lateinit var model: DiaryViewModel
+        compose.runOnUiThread { model = DiaryViewModel(store, SavedStateHandle(), clockOn("2026-09-09")) }
+        compose.setContent { SleepDiaryTheme { SleepDiaryApp(model, {}) } }
+        compose.waitUntil(5000) { model.state.value.page != HomePage.LOADING }
+
+        compose.onNodeWithTag("today_contextual_education").assertExists()
+        compose.onNodeWithTag("today_contextual_education_dismiss").performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("today_contextual_education").fetchSemanticsNodes().isEmpty()
+        }
+
+        assertTrue(ContextualEducationPreference(compose.activity).isDismissed("TOPIC-BAD-NIGHT"))
+        assertEquals(setOf(source.id, older.id, middle.id), store.rows.map { it.id }.toSet())
     }
 }

@@ -90,4 +90,9 @@ class ClinicianSummaryServiceTest {
         db.diaryDao().insert(diary().copy(comment = " "))
         assertFalse(service.prepare(ClinicianSummaryRequest(date, date, true)).contains("备注（用户原文）"))
     }
+    @Test fun headerDoesNotDuplicateTheSpecLabel() = runBlocking {
+        val text = service.prepare(ClinicianSummaryRequest(date, date))
+        assertFalse(text.contains("SPEC SPEC"))
+        assertTrue(text.contains("App ${Versions.APP}；${Versions.SPEC}；"))
+    }
 }

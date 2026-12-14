@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "SCENARIO_LESSON_SCHEMA_1.0",
+  "contentVersionId": "EDUCATION_CONTENT_2.0-DRAFT",
+  "locale": "zh-CN",
+  "lessons": [
+    {
+      "scenarioId": "S1-01",
+      "moduleId": "M1",
+      "title": "躺了很久还睡不着，要不要起来？",
+      "objective": "能说出为什么 CBT-I 建议离开床做安静的事，以及这同时涉及哪些机制",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": ["D-MAINT", "D-BEHAV", "D-COG"],
+      "conceptRefs": ["C07", "C08", "C06", "C03", "C09"],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING",
+      "scene": "凌晨 2 点，你已经在床上躺了快一个小时，还没睡着。你看了一眼时间，开始算还能睡多久，心里想：必须马上睡着。",
+      "decisionPrompt": "接下来，你更可能怎么做？",
+      "options": [
+        {
+          "optionId": "A",
+          "text": "继续躺着，尽量让自己睡着；换姿势、看时间、试各种办法。",
+          "role": "COMMON",
+          "validation": "这很常见。很多人会继续躺着，觉得“至少我在休息”。",
+          "shortTerm": "你在休息，也觉得“我在努力”。",
+          "longTerm": "床会慢慢变成“清醒、挫败、计算时间”的线索；你越用力，脑子越警觉。",
+          "termCards": [
+            {
+              "conceptId": "C08",
+              "term": "条件化觉醒",
+              "plain": "你总在床上清醒、着急，床就会慢慢变成“该清醒”的信号。",
+              "why": "继续躺会强化“床=清醒/挫败”；起来是打断这个循环。",
+              "boundary": "一次不会决定什么；但长期方向是把床和清醒绑得更紧。"
+            },
+            {
+              "conceptId": "C06",
+              "term": "睡眠努力",
+              "plain": "越把“必须睡着”当任务，越容易着急、检查，反而更难睡。",
+              "why": "你越逼自己马上睡着，脑子越容易进入“检查、着急、用力”的状态。",
+              "boundary": "这不是意志力问题。"
+            }
+          ],
+          "boundary": null,
+          "safetyNote": null
+        },
+        {
+          "optionId": "B",
+          "text": "起来，去另一个房间，做点安静、低刺激的事，等有困意再回床。",
+          "role": "CBTI_RECOMMENDED",
+          "validation": "这是 CBT-I 在这个情境里的推荐做法。",
+          "shortTerm": "要离开床，可能有点麻烦；困意也不会马上回来。",
+          "longTerm": "打断床-醒联系，减少睡眠努力，让困意重新积累。",
+          "termCards": [
+            {
+              "conceptId": "C07",
+              "term": "刺激控制",
+              "plain": "让床重新变成“睡觉的地方”，不是“躺着发愁、看时间的地方”。",
+              "why": "你起来做点安静的事，等困了再回床，床就更容易和“睡着”联系在一起。",
+              "boundary": "具体做什么、多久回床，需要结合评估。"
+            },
+            {
+              "conceptId": "C08",
+              "term": "条件化觉醒",
+              "plain": "你总在床上清醒、着急，床就会慢慢变成“该清醒”的信号。",
+              "why": "继续躺会强化“床=清醒/挫败”；起来是打断这个循环。",
+              "boundary": "一次不会决定结果；个体差异。"
+            },
+            {
+              "conceptId": "C06",
+              "term": "睡眠努力",
+              "plain": "越把“必须睡着”当任务，越容易着急、检查，反而更难睡。",
+              "why": "离开床也打断“逼自己马上睡着”的努力。",
+              "boundary": "不是让你“别睡了”。"
+            },
+            {
+              "conceptId": "C03",
+              "term": "睡眠压力",
+              "plain": "醒着越久，困意越攒越多；睡着后释放一些。",
+              "why": "醒着的时间让困意继续攒；有困意再回床。",
+              "boundary": "不是让你白天硬撑。"
+            },
+            {
+              "conceptId": "C09",
+              "term": "注意监控",
+              "plain": "反复看时间、检查自己有没有睡着，会把注意力放在“我还没睡”上。",
+              "why": "不躺在床上反复看时间，减少对“还没睡”的关注。",
+              "boundary": "不是绝对禁止看钟。"
+            }
+          ],
+          "boundary": "具体做什么、多久回床，需要结合你的情况和专业评估；夜里起身要注意安全，行动不便或跌倒风险要另做调整。",
+          "safetyNote": null
+        },
+        {
+          "optionId": "C",
+          "text": "起来刷手机/看视频，等困了再睡。",
+          "role": "PARTIAL",
+          "validation": "起来是对的，但刷手机可能不是最佳选择。",
+          "shortTerm": "分散注意力，可能不那么难受。",
+          "longTerm": "屏幕和内容可能让你越刷越精神；光线也可能影响生物钟。",
+          "termCards": [],
+          "boundary": "起来是为了“离开床、降刺激”，不是换一个地方继续熬夜；具体活动要看你。",
+          "safetyNote": null
+        }
+      ],
+      "comparison": [
+        {
+          "optionId": "A",
+          "shortTerm": "休息、觉得在努力",
+          "longTerm": "床-醒联系增强，睡眠努力增加"
+        },
+        {
+          "optionId": "B",
+          "shortTerm": "麻烦、要离开床",
+          "longTerm": "打断床-醒联系，困意再回床"
+        },
+        {
+          "optionId": "C",
+          "shortTerm": "分散注意力",
+          "longTerm": "可能越刷越精神，不是低刺激活动"
+        }
+      ],
+      "reflectionPrompt": "你更常做哪一种？哪一个结果最让你意外？",
+      "takeaway": "睡不着时，CBT-I 不是让你在床上更努力，而是先离开床，等困意回来。",
+      "diaryBridge": "你记录的入睡耗时、夜醒次数，就是看这个模式是否重复的材料。记录只需要大概，不需要夜里看钟。",
+      "sources": [
+        {"sourceId": "AASM-2021", "locator": "待补"},
+        {"sourceId": "VA-CBTI-2014", "locator": "待补"},
+        {"sourceId": "SLEEP-EFFORT-2024", "locator": "待补"},
+        {"sourceId": "GSES-2005", "locator": "待补"}
+      ],
+      "claims": [
+        {
+          "claimId": "CLM-S1-01-1",
+          "claimText": "CBT-I 的刺激控制强调床与睡眠的联系；睡不着时离开床、做安静低刺激活动、困了再回床。",
+          "sourceId": "AASM-2021",
+          "locator": "待补",
+          "reviewStatus": "DRAFT"
+        },
+        {
+          "claimId": "CLM-S1-01-2",
+          "claimText": "继续躺在床上清醒，可能强化床与清醒/挫败的联系。",
+          "sourceId": "VA-CBTI-2014",
+          "locator": "待补",
+          "reviewStatus": "DRAFT"
+        },
+        {
+          "claimId": "CLM-S1-01-3",
+          "claimText": "睡眠努力指有意识地努力入睡/监控入睡，可能让入睡更难。",
+          "sourceId": "SLEEP-EFFORT-2024",
+          "locator": "待补",
+          "reviewStatus": "DRAFT"
+        },
+        {
+          "claimId": "CLM-S1-01-4",
+          "claimText": "醒着的时间有助于睡眠压力积累，困了再回床更符合机制。",
+          "sourceId": "VA-CBTI-2014",
+          "locator": "待补",
+          "reviewStatus": "DRAFT"
+        },
+        {
+          "claimId": "CLM-S1-01-5",
+          "claimText": "反复看时间会加强注意监控，可能提高警觉。",
+          "sourceId": "SLEEP-EFFORT-2024",
+          "locator": "待补",
+          "reviewStatus": "DRAFT"
+        }
+      ]
+    }
+  ]
+}

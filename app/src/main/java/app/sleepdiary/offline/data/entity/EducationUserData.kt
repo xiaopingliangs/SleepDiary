@@ -66,3 +66,30 @@ data class EducationPosition(
     val updatedAtUtc: String,
     val educationDataSchemaVersion: String = Versions.EDUCATION_DATA_SCHEMA
 )
+
+@Entity(
+    tableName = "education_belief_rating",
+    primaryKeys = ["contentVersionId", "beliefId"],
+    indices = [Index("experienceId")]
+)
+data class EducationBeliefRating(
+    val contentVersionId: String,
+    val beliefId: String,
+    val experienceId: String,
+    val beforeValue: Int? = null,
+    val beforeAtUtc: String? = null,
+    val afterValue: Int? = null,
+    val afterAtUtc: String? = null,
+    val educationDataSchemaVersion: String = Versions.EDUCATION_BELIEF_DATA_SCHEMA
+) {
+    init {
+        require(beforeValue == null || beforeValue in 1..5) { "beforeValue must be 1..5" }
+        require(afterValue == null || afterValue in 1..5) { "afterValue must be 1..5" }
+        require((beforeValue == null) == (beforeAtUtc == null)) {
+            "beforeValue and beforeAtUtc must be present together"
+        }
+        require((afterValue == null) == (afterAtUtc == null)) {
+            "afterValue and afterAtUtc must be present together"
+        }
+    }
+}

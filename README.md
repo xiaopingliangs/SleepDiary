@@ -1,15 +1,19 @@
-# SleepDiary 0.2.2 — 开发规格总览
+# SleepDiary 0.3.0 — 开发规格总览
 
 ## 下载 / Releases
 
-最新安装包在 [GitHub Releases](https://github.com/xiaopingliangs/SleepDiary/releases/latest)。当前为 `0.2.2` debug 签名测试包；不是生产包或医疗器械。
+最新安装包在 [GitHub Releases](https://github.com/xiaopingliangs/SleepDiary/releases/latest)。当前为 `0.3.0` debug 签名候选包；不是生产包或医疗器械。
 
 **新接手的 AI 请先读 [HANDOFF.md](HANDOFF.md)**：项目意义、当前架构、未提交的最新进度、已解决与待解决问题、验证证据及本机操作入口。下文包含历史 V0.1 说明，不能单独当作最新版功能清单。
 
-规格版本：`SPEC-0.2.2`\
-目标应用版本：`0.2.2`\
+规格版本：`SPEC-0.3.0`\
+目标应用版本：`0.3.0`\
 工作名称：**睡眠日记 / SleepDiary**  
 默认 Android applicationId：`app.sleepdiary.offline`
+
+> 2026-11-10 开发增量：App/SPEC `0.3.0`、Room 9、`BACKUP_3.2`、`EDUCATION_DATA_1.1`、`EDUCATION_EXPORT_1.1`；信念自评/复评使用 5 个模糊标签；新增“我的信念记录”“运行检查与问题报告”和有界本地诊断日志。仍待真机验收。
+>
+> 2026-11-11 增量：所有时长选项固定为 15 分钟一段（“其他”也只接受 15 的倍数），旧的非 15 分钟值原样保留；全局视觉改为暖麦色/陶土/可可体系，只保留背景晨光渐变，卡片与标题改实色，并加入克制的月亮/星星装饰。仍待真机验收。
 
 ## 1. 这是什么
 

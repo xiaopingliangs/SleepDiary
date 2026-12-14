@@ -21,7 +21,9 @@ data class DiaryForm(
     val attemptDelayMinutes: Int? = null,
     val sol: Int? = null, val count: Int? = null, val waso: Int? = null,
     val final: LocalDateTime? = null, val out: LocalDateTime? = null, val outDelayMinutes: Int? = null,
-    val quality: Int? = null, val comment: String? = null
+    val quality: Int? = null, val comment: String? = null,
+    /** True only when bed was copied from the latest saved entry and the user has not changed it yet. */
+    val bedPrefilled: Boolean = false
 ) : Serializable {
     fun time(field: DiaryField): LocalDateTime? = when(field) {
         DiaryField.BED -> bed
@@ -63,7 +65,7 @@ data class DiaryForm(
     }
 
     fun answerTime(field: DiaryField, value: LocalDateTime): DiaryForm = when(field) {
-        DiaryField.BED -> copy(bed=value, attempt=attemptDelayMinutes?.let { value.plusMinutes(it.toLong()) } ?: attempt)
+        DiaryField.BED -> copy(bed=value, bedPrefilled=false, attempt=attemptDelayMinutes?.let { value.plusMinutes(it.toLong()) } ?: attempt)
         DiaryField.TRY -> copy(attempt=value, attemptDelayMinutes=bed?.let { java.time.Duration.between(it, value).toMinutes().toInt() })
         DiaryField.FINAL -> copy(final=value, out=outDelayMinutes?.let { value.plusMinutes(it.toLong()) } ?: out)
         DiaryField.OUT -> copy(out=value, outDelayMinutes=final?.let { java.time.Duration.between(it, value).toMinutes().toInt() })

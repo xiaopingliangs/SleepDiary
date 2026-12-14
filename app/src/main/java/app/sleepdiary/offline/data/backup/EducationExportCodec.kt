@@ -13,7 +13,8 @@ data class EducationExport(
     val progress: List<EducationProgress>,
     val committedChoices: List<EducationCommittedChoice>,
     val reviewStates: List<EducationReviewState>,
-    val records: List<EducationExportRecord>
+    val records: List<EducationExportRecord>,
+    val beliefRatings: List<EducationBeliefRating> = emptyList()
 )
 
 object EducationExportCodec {
@@ -36,7 +37,8 @@ object EducationExportCodec {
                 "body" to it.workspace.body,
                 "workspaceRevision" to it.workspace.revision,
                 "workspaceUpdatedAtUtc" to it.workspace.updatedAtUtc)
-        })
+        }),
+        "beliefRatings" to JSONArray(data.beliefRatings.sortedWith(compareBy({ it.contentVersionId }, { it.beliefId })).map(BackupCodec::educationBeliefRatingJson))
     ).toString(2)
 
     fun text(data: EducationExport): String = buildString {
@@ -65,6 +67,10 @@ object EducationExportCodec {
             line("${it.education.recordKind} — ${it.workspace.title}")
             line(it.workspace.body.replace("\r\n", "\n").replace('\r', '\n'))
             line()
+        }
+        line("信念自评/复评")
+        data.beliefRatings.sortedWith(compareBy({ it.contentVersionId }, { it.beliefId })).forEach {
+            line("${it.contentVersionId} / ${it.beliefId}: before=${it.beforeValue ?: "-"} after=${it.afterValue ?: "-"}")
         }
     }
 }

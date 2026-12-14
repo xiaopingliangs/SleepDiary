@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +22,7 @@ import app.sleepdiary.offline.application.ClinicianSummaryRequest
 import app.sleepdiary.offline.application.ClinicianSummaryService
 import app.sleepdiary.offline.application.SummaryTextWriter
 import app.sleepdiary.offline.ui.*
+import app.sleepdiary.offline.ui.theme.OrangePrimaryButton
 import kotlinx.coroutines.*
 import java.time.LocalDate
 import java.io.OutputStream
@@ -79,6 +82,10 @@ class ClinicianPreviewModel : ViewModel() {
     var message by remember { mutableStateOf<String?>(null) }
     var confirmExport by remember { mutableStateOf(false) }
     val enabled = !busy && !model.exporting && model.pendingExport == null
+    val exportMessageRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(model.exportMessage) {
+        if (model.exportMessage != null) exportMessageRequester.bringIntoView()
+    }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         model.receiveExport(if (uri == null) null else ({ resolver.openOutputStream(uri, "wt") }))
     }
@@ -87,16 +94,16 @@ class ClinicianPreviewModel : ViewModel() {
         Action("返回我的", onBack, enabled)
         Text("选择日期和要展示的信息，先在本机预览。只有你主动导出并选择保存位置，摘要才离开应用；不会自动发送给医生。")
         OutlinedTextField(from, { from = it; model.invalidate() }, label = { Text("开始日期 YYYY-MM-DD") },
-            singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("summary_from"))
+            singleLine = true, shape = MaterialTheme.shapes.small, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("summary_from"))
         OutlinedTextField(through, { through = it; model.invalidate() }, label = { Text("结束日期 YYYY-MM-DD") },
-            singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("summary_through"))
+            singleLine = true, shape = MaterialTheme.shapes.small, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("summary_through"))
         SummaryOption("包含自由备注（可能有敏感信息）", "summary_comments", comments, enabled) {
             comments = it; model.invalidate()
         }
         SummaryOption("包含当前安全问询（含未完成问询的已保存答案）", "summary_safety", safety, enabled) {
             safety = it; model.invalidate()
         }
-        Action("生成本机预览", {
+        OrangePrimaryButton("生成本机预览", {
             model.invalidate(); message = null
             val request = runCatching { ClinicianSummaryRequest(LocalDate.parse(from), LocalDate.parse(through), comments, safety) }.getOrNull()
             if (request == null) message = "请检查日期格式和先后顺序。"
@@ -116,28 +123,35 @@ class ClinicianPreviewModel : ViewModel() {
                     finally { busy = false }
                 }
             }
-        }, enabled && service != null)
+        }, enabled = enabled && service != null)
         if (busy || model.exporting) Text("正在处理…")
         message?.let { Text(it) }
-        model.exportMessage?.let { Text(it) }
         model.preview?.let { preview ->
             Text("内容以生成时的记录为准。修改日期或勾选项后，需要重新生成。")
             Text(preview, modifier = Modifier.testTag("summary_preview"))
             Action("导出这份预览 TXT", { confirmExport = true }, enabled)
+        }
+        model.exportMessage?.let {
+            Text(
+                it,
+                Modifier
+                    .testTag("summary_export_message")
+                    .bringIntoViewRequester(exportMessageRequester)
+            )
         }
     }
     if (confirmExport && model.preview != null) AlertDialog(
         onDismissRequest = { confirmExport = false },
         title = { Text("导出明文就诊摘要") },
         text = { Text("只导出刚才预览的内容，其中可能包含你主动选择的自由备注和安全问询。请保存到你信任的位置；这不是完整备份。") },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { Button(onClick = {
             confirmExport = false
             if (model.stageExport()) {
                 try { export.launch("SleepDiary_clinician_summary.txt") }
                 catch (_: Exception) { model.launchFailed() }
             }
         }) { Text("选择保存位置") } },
-        dismissButton = { TextButton(onClick = { confirmExport = false }) { Text("取消") } }
+        dismissButton = { OutlinedButton(onClick = { confirmExport = false }) { Text("取消") } }
     )
 }
 

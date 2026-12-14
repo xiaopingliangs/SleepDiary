@@ -1,0 +1,955 @@
+{
+  "schemaVersion": "SCENARIO_CATALOG_SCHEMA_1.0",
+  "catalogVersion": "SCENARIO_CATALOG_2.0-DRAFT",
+  "locale": "zh-CN",
+  "scenarioCount": 43,
+  "conceptCount": 28,
+  "scenarios": [
+    {
+      "scenarioId": "S0-01",
+      "moduleId": "M0",
+      "title": "为什么要记睡眠日记？",
+      "objective": "理解睡眠日记是观察模式的工具，不是打卡任务",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C02",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-02",
+      "moduleId": "M0",
+      "title": "记录要精确到分钟吗？",
+      "objective": "理解睡眠日记是主观估计，不需要夜间看钟或分钟级精确",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C02",
+        "C07",
+        "C09",
+        "C06"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-03",
+      "moduleId": "M0",
+      "title": "8 个字段怎么填？",
+      "objective": "知道 8 个字段是大概的构念，不需要精确或夜间看钟",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C02",
+        "C19",
+        "C26"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-04",
+      "moduleId": "M0",
+      "title": "为什么要看一周，而不是一晚？",
+      "objective": "理解单夜波动和一段时间模式的区别，减少对单夜的反复分析",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C09",
+        "C11",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-05",
+      "moduleId": "M0",
+      "title": "睡眠日记怎么变成习惯？",
+      "objective": "理解习惯靠固定触发点和小步骤，不靠意志力",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS",
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C27",
+        "C20",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-06",
+      "moduleId": "M0",
+      "title": "漏记了几天，还要继续吗？",
+      "objective": "理解漏记可以留空，不需要补写或放弃",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS",
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C20",
+        "C27",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-07",
+      "moduleId": "M0",
+      "title": "记了睡眠日记，然后呢？",
+      "objective": "理解睡眠日记是看模式的工具，不是打分/自诊",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C19",
+        "C09",
+        "C11"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S0-08",
+      "moduleId": "M0",
+      "title": "记录会不会让我更焦虑？",
+      "objective": "理解记录可以是观察，也可以是监控；学会调整记录方式",
+      "estimatedMinutes": 2.5,
+      "learningType": "MEASUREMENT",
+      "interactionPattern": "DIARY_BRIDGE",
+      "cbtiDomains": [
+        "D-ASSESS",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C01",
+        "C09",
+        "C11",
+        "C27"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-01",
+      "moduleId": "M1",
+      "title": "躺了很久还睡不着，要不要起来？",
+      "objective": "能说出为什么 CBT-I 建议离开床做安静的事，以及这同时涉及哪些机制",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-BEHAV",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C07",
+        "C08",
+        "C06",
+        "C03",
+        "C09"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-02",
+      "moduleId": "M1",
+      "title": "越看时间越清醒",
+      "objective": "理解看钟会加强注意监控，知道不看钟/必要时离开床",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C09",
+        "C06",
+        "C07",
+        "C03"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-03",
+      "moduleId": "M1",
+      "title": "脑子停不下来",
+      "objective": "理解认知唤醒/反刍，知道起来降刺激/把想法放一放",
+      "estimatedMinutes": 2.5,
+      "learningType": "COGNITION",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-BEHAV",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C10",
+        "C06",
+        "C07",
+        "C05"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-04",
+      "moduleId": "M1",
+      "title": "睡前刷手机",
+      "objective": "理解睡前屏幕/内容刺激对睡眠的影响，知道用低刺激活动过渡",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-BEHAV",
+        "D-REG"
+      ],
+      "conceptRefs": [
+        "C12",
+        "C04",
+        "C07",
+        "C06"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-05",
+      "moduleId": "M1",
+      "title": "越想睡越睡不着",
+      "objective": "理解睡眠努力，知道减少“必须马上睡着”的压力",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C06",
+        "C22",
+        "C14",
+        "C09"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-06",
+      "moduleId": "M1",
+      "title": "多年失眠，试过很多方法，还有用吗？",
+      "objective": "理解长期失眠需要评估和可行方向，不把“多年”当成没救",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C19",
+        "C20",
+        "C11",
+        "C25"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-07",
+      "moduleId": "M1",
+      "title": "睡前忍不住查资料/看睡眠数据",
+      "objective": "理解信息搜索/数据监控会提高警觉，知道把查资料放到白天",
+      "estimatedMinutes": 2.5,
+      "learningType": "COGNITION",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C09",
+        "C11",
+        "C12",
+        "C06"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S1-08",
+      "moduleId": "M1",
+      "title": "换床/出差/旅行，睡不好",
+      "objective": "理解环境变化对睡眠的影响，知道保持节奏/接受第一晚",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-REG",
+        "D-MAINT"
+      ],
+      "conceptRefs": [
+        "C04",
+        "C12",
+        "C07",
+        "C11"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S2-01",
+      "moduleId": "M2",
+      "title": "半夜醒来又看时间",
+      "objective": "理解半夜看钟会加强注意监控，知道必要时离开床",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C09",
+        "C07",
+        "C03",
+        "C06"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S2-02",
+      "moduleId": "M2",
+      "title": "醒来后一直躺着",
+      "objective": "理解继续躺会强化床-醒联系，知道起来做安静的事",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C07",
+        "C08",
+        "C06",
+        "C03"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S2-03",
+      "moduleId": "M2",
+      "title": "醒来后做点什么",
+      "objective": "知道夜间起来应选择安静、低刺激、安全的活动",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-BEHAV",
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C07",
+        "C12",
+        "C24",
+        "C03"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S2-04",
+      "moduleId": "M2",
+      "title": "早醒后睡不着",
+      "objective": "理解早醒后的注意监控/睡眠压力，知道必要时离开床",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C03",
+        "C04",
+        "C07",
+        "C11"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S2-05",
+      "moduleId": "M2",
+      "title": "伴侣打鼾、孩子、宠物，睡不好",
+      "objective": "理解环境/同床因素对睡眠的影响，知道先改能改的、必要时求助",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-BEHAV",
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C12",
+        "C24",
+        "C19",
+        "C07"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S3-01",
+      "moduleId": "M3",
+      "title": "昨晚没睡好，今天要不要补觉？",
+      "objective": "理解白天补觉对睡眠压力和生物钟的影响，知道避免长时间/太晚补觉",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-REG",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C03",
+        "C04",
+        "C13",
+        "C15",
+        "C12"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S3-02",
+      "moduleId": "M3",
+      "title": "今天很困，能不能开车？",
+      "objective": "知道困倦影响安全时先保证安全，必要时就医",
+      "estimatedMinutes": 2.5,
+      "learningType": "SAFETY",
+      "interactionPattern": "SAFETY_SCENARIO",
+      "cbtiDomains": [
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C17",
+        "C18",
+        "C24",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "SAFETY_CONTEXT",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S3-03",
+      "moduleId": "M3",
+      "title": "咖啡、茶、酒精",
+      "objective": "理解咖啡因/酒精对睡眠的影响，知道观察自己的反应而不是套统一规则",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-BEHAV",
+        "D-REG"
+      ],
+      "conceptRefs": [
+        "C16",
+        "C12",
+        "C03",
+        "C24"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S3-04",
+      "moduleId": "M3",
+      "title": "周末补觉、作息乱",
+      "objective": "理解周末大幅补觉对生物钟的影响，知道尽量保持规律起床",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-REG",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C04",
+        "C13",
+        "C15",
+        "C12"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S3-05",
+      "moduleId": "M3",
+      "title": "夜班/轮班，怎么睡？",
+      "objective": "理解轮班对生物钟的影响，知道固定一个可执行的睡眠窗口",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-REG",
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C04",
+        "C12",
+        "C17",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S4-01",
+      "moduleId": "M4",
+      "title": "“今晚又完了”",
+      "objective": "能区分“一个念头”和“已经发生的事实”，理解 CBT-I 如何用经验检验想法",
+      "estimatedMinutes": 2.5,
+      "learningType": "COGNITION",
+      "interactionPattern": "BELIEF_TEST",
+      "cbtiDomains": [
+        "D-COG",
+        "D-MAINT"
+      ],
+      "conceptRefs": [
+        "C11",
+        "C10",
+        "C09",
+        "C06",
+        "C05"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S4-02",
+      "moduleId": "M4",
+      "title": "一晚没睡好，第二天一定完了吗？",
+      "objective": "理解灾难化预测，知道用实际经验检验，同时优先处理安全",
+      "estimatedMinutes": 2.5,
+      "learningType": "COGNITION",
+      "interactionPattern": "BELIEF_TEST",
+      "cbtiDomains": [
+        "D-COG",
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C11",
+        "C05",
+        "C17",
+        "C09"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S4-03",
+      "moduleId": "M4",
+      "title": "反复检查自己有没有睡着",
+      "objective": "理解注意监控/睡眠努力，知道减少检查、必要时离开床",
+      "estimatedMinutes": 2.5,
+      "learningType": "COGNITION",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINT",
+        "D-COG"
+      ],
+      "conceptRefs": [
+        "C09",
+        "C06",
+        "C05",
+        "C07"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S4-04",
+      "moduleId": "M4",
+      "title": "放松越做越紧张",
+      "objective": "理解放松不是任务，知道越做越紧张时可以停下来/换方法",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-RELAX",
+        "D-MAINT"
+      ],
+      "conceptRefs": [
+        "C14",
+        "C06",
+        "C05",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S4-05",
+      "moduleId": "M4",
+      "title": "失眠多年，害怕“永远好不了”",
+      "objective": "能区分“现在的困难”和“永远的预测”，知道何时求助",
+      "estimatedMinutes": 2.5,
+      "learningType": "COGNITION",
+      "interactionPattern": "BELIEF_TEST",
+      "cbtiDomains": [
+        "D-COG",
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C11",
+        "C05",
+        "C19",
+        "C21"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S5-01",
+      "moduleId": "M5",
+      "title": "什么时候不是单纯失眠？",
+      "objective": "知道哪些情况值得医生评估，不自我诊断",
+      "estimatedMinutes": 2.5,
+      "learningType": "SAFETY",
+      "interactionPattern": "SAFETY_SCENARIO",
+      "cbtiDomains": [
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C18",
+        "C17",
+        "C19",
+        "C24"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "SAFETY_CONTEXT",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S5-02",
+      "moduleId": "M5",
+      "title": "打鼾、憋醒、白天困，要不要找医生？",
+      "objective": "知道哪些情况值得让医生评估，以及就诊前可以准备什么",
+      "estimatedMinutes": 2.5,
+      "learningType": "SAFETY",
+      "interactionPattern": "SAFETY_SCENARIO",
+      "cbtiDomains": [
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C18",
+        "C17",
+        "C19",
+        "C01",
+        "C23"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "SAFETY_CONTEXT",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S5-03",
+      "moduleId": "M5",
+      "title": "药物问题",
+      "objective": "知道药物问题不自行调整，把用药清单和问题带给医生/药师",
+      "estimatedMinutes": 2.5,
+      "learningType": "SAFETY",
+      "interactionPattern": "SAFETY_SCENARIO",
+      "cbtiDomains": [
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C23",
+        "C18",
+        "C19",
+        "C24"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "SAFETY_CONTEXT",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S5-04",
+      "moduleId": "M5",
+      "title": "家人/伴侣不理解，觉得我“想太多”",
+      "objective": "理解社会支持/沟通的作用，知道用简单的话说明失眠",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-SAFE",
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C28",
+        "C19",
+        "C20",
+        "C11"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S5-05",
+      "moduleId": "M5",
+      "title": "褪黑素/保健品能不能吃？",
+      "objective": "知道保健品/褪黑素也不是随便吃，先问医生/药师",
+      "estimatedMinutes": 2.5,
+      "learningType": "SAFETY",
+      "interactionPattern": "SAFETY_SCENARIO",
+      "cbtiDomains": [
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C23",
+        "C18",
+        "C19",
+        "C12"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "SAFETY_CONTEXT",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-01",
+      "moduleId": "M6",
+      "title": "CBT-I 为什么不是“睡前一招”？",
+      "objective": "理解 CBT-I 是多组分、按情况组合，不是单一技巧",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-BEHAV",
+        "D-COG",
+        "D-RELAX",
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C25",
+        "C19",
+        "C07",
+        "C13",
+        "C14",
+        "C12"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-02",
+      "moduleId": "M6",
+      "title": "在床上躺了 9 小时，只睡了 5 小时，要不要早早上床？",
+      "objective": "理解睡眠限制/睡眠压缩的机制，知道不能自行调卧床时间",
+      "estimatedMinutes": 2.5,
+      "learningType": "BEHAVIOR",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-BEHAV",
+        "D-REG"
+      ],
+      "conceptRefs": [
+        "C13",
+        "C03",
+        "C26",
+        "C19",
+        "C07"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-03",
+      "moduleId": "M6",
+      "title": "为什么改变需要练习",
+      "objective": "理解行为/认知改变需要时间和练习，不把两晚没效果当成结论",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C20",
+        "C19",
+        "C05",
+        "C06"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-04",
+      "moduleId": "M6",
+      "title": "睡眠改善后怎么维持",
+      "objective": "理解维持/复发预防，知道保留有用节奏而不是永远紧绷",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINTAIN"
+      ],
+      "conceptRefs": [
+        "C21",
+        "C20",
+        "C19"
+      ],
+      "cbtiRecommendedOptionId": "B",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-05",
+      "moduleId": "M6",
+      "title": "又睡不好了怎么办",
+      "objective": "理解复发/波动，知道先观察、回顾、必要时求助，不自行重启旧计划",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINTAIN",
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C21",
+        "C19",
+        "C18",
+        "C23"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-06",
+      "moduleId": "M6",
+      "title": "用了方法几天没效果，想放弃",
+      "objective": "理解练习/复盘和不自行改参数的重要性",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINTAIN",
+        "D-BEHAV"
+      ],
+      "conceptRefs": [
+        "C20",
+        "C19",
+        "C07",
+        "C13"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    },
+    {
+      "scenarioId": "S6-07",
+      "moduleId": "M6",
+      "title": "睡好了，一有压力又睡不着",
+      "objective": "理解压力下的波动/复发预防，不急着回到旧计划",
+      "estimatedMinutes": 2.5,
+      "learningType": "MIXED",
+      "interactionPattern": "SCENARIO_CHOICE",
+      "cbtiDomains": [
+        "D-MAINTAIN",
+        "D-SAFE"
+      ],
+      "conceptRefs": [
+        "C21",
+        "C19",
+        "C20",
+        "C11"
+      ],
+      "cbtiRecommendedOptionId": "C",
+      "boundaryNotice": "GENERAL_EDUCATION",
+      "reviewStatus": "DRAFT / SOURCE_PENDING"
+    }
+  ]
+}

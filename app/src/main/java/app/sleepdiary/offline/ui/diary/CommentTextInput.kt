@@ -15,7 +15,7 @@ fun CommentTextInput(value:String,onChange:(String)->Unit,label:String,tag:Strin
         Text(label,style=MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value=value,onValueChange=onChange,enabled=enabled,
-            minLines=2,maxLines=4,
+            minLines=2,maxLines=4,shape=MaterialTheme.shapes.small,
             modifier=Modifier.fillMaxWidth().heightIn(min=56.dp).testTag(tag).semantics{contentDescription=label}
         )
     }

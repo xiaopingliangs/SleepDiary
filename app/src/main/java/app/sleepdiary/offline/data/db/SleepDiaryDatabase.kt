@@ -12,8 +12,8 @@ class DatabaseConverters {
  @TypeConverter fun status(value: AssessmentStatus): String = value.name
 }
 @Database(
- entities = [SleepDiaryEntry::class, SafetyAssessment::class, SafetyAnswer::class, WeeklySummarySnapshot::class, AppState::class, WorkspaceRecord::class, InputSnapshot::class, LocalExecutionState::class, TreatmentEpisode::class, TreatmentAuditEvent::class, EducationProgress::class, EducationCommittedChoice::class, EducationReviewState::class, EducationRecord::class, EducationPosition::class],
- version = 7, exportSchema = true
+ entities = [SleepDiaryEntry::class, SafetyAssessment::class, SafetyAnswer::class, WeeklySummarySnapshot::class, AppState::class, WorkspaceRecord::class, InputSnapshot::class, LocalExecutionState::class, TreatmentEpisode::class, TreatmentAuditEvent::class, EducationProgress::class, EducationCommittedChoice::class, EducationReviewState::class, EducationRecord::class, EducationPosition::class, EducationBeliefRating::class],
+ version = 9, exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class SleepDiaryDatabase : RoomDatabase() {
@@ -70,7 +70,18 @@ abstract class SleepDiaryDatabase : RoomDatabase() {
     db.execSQL("INSERT INTO local_execution_state (singletonId, restoreGeneration, activationStatus, localSchemaVersion) VALUES (0, ?, 'REQUIRES_REVIEW', 'LOCAL_EXECUTION_1')", arrayOf(java.util.UUID.randomUUID().toString()))
    }
   }
+  val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+   override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+    db.execSQL("CREATE TABLE IF NOT EXISTS education_belief_rating (contentVersionId TEXT NOT NULL, beliefId TEXT NOT NULL, experienceId TEXT NOT NULL, beforeValue INTEGER, beforeAtUtc TEXT, afterValue INTEGER, afterAtUtc TEXT, educationDataSchemaVersion TEXT NOT NULL, PRIMARY KEY(contentVersionId, beliefId))")
+    db.execSQL("CREATE INDEX IF NOT EXISTS index_education_belief_rating_experienceId ON education_belief_rating (experienceId)")
+   }
+  }
+  val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+   override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+    db.execSQL("UPDATE app_state SET backupFormatVersion = '" + Versions.BACKUP_FORMAT + "'")
+   }
+  }
   fun open(context: Context): SleepDiaryDatabase =
-   Room.databaseBuilder(context.applicationContext, SleepDiaryDatabase::class.java, "sleepdiary.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
+   Room.databaseBuilder(context.applicationContext, SleepDiaryDatabase::class.java, "sleepdiary.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build()
  }
 }

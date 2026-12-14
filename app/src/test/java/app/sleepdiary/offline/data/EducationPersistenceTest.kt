@@ -147,22 +147,66 @@ class EducationPersistenceTest {
         assertNull(db.workspaceDao().byId(id));assertNull(db.educationDao().record(id))
     }
 
-    @Test fun backup31RoundTripAndLegacyFormatsRestoreEducationEmpty() = runBlocking {
+    @Test fun beliefRatingRequiresExplicitSaveAndPreservesBothSides() = runBlocking {
+        val version = manifest.getString("contentVersionId")
+        val beliefId = "BELIEF-BAD-NIGHT-CATASTROPHIC-1"
+        assertTrue(repository.snapshot().beliefRatings.isEmpty())
+
+        val before = repository.saveBeliefBefore(version, beliefId, "bad_night", 4)
+        assertEquals(4, before.beforeValue)
+        assertNull(before.afterValue)
+        assertEquals(Versions.EDUCATION_BELIEF_DATA_SCHEMA, before.educationDataSchemaVersion)
+
+        val after = repository.saveBeliefAfter(version, beliefId, "bad_night", 2)
+        assertEquals(4, after.beforeValue)
+        assertEquals(2, after.afterValue)
+        assertNotNull(after.beforeAtUtc)
+        assertNotNull(after.afterAtUtc)
+        assertEquals(1, db.educationDao().beliefRatings().size)
+        assertEquals(1, repository.snapshot().beliefRatings.size)
+
+        val reBefore = repository.saveBeliefBefore(version, beliefId, "bad_night", 5)
+        assertEquals(5, reBefore.beforeValue)
+        assertEquals(2, reBefore.afterValue)
+
+        repository.clearBeliefRating(version, beliefId)
+        assertTrue(db.educationDao().beliefRatings().isEmpty())
+    }
+
+    @Test fun beliefRatingValidatesRangeVersionAndIdentity() = runBlocking {
+        val version = manifest.getString("contentVersionId")
+        val beliefId = "BELIEF-BAD-NIGHT-CATASTROPHIC-1"
+
+        assertEquals(1, repository.saveBeliefBefore(version, beliefId, "bad_night", 1).beforeValue)
+        assertEquals(5, repository.saveBeliefAfter(version, beliefId, "bad_night", 5).afterValue)
+
+        assertTrue(runCatching { repository.saveBeliefBefore(version, beliefId, "bad_night", 0) }.isFailure)
+        assertTrue(runCatching { repository.saveBeliefAfter(version, beliefId, "bad_night", 6) }.isFailure)
+        assertTrue(runCatching { repository.saveBeliefBefore("UNKNOWN_VERSION", beliefId, "bad_night", 5) }.isFailure)
+        assertTrue(runCatching { repository.saveBeliefBefore(version, " ", "bad_night", 5) }.isFailure)
+        assertTrue(runCatching { repository.saveBeliefBefore(version, beliefId, " ", 5) }.isFailure)
+    }
+
+    @Test fun backup32RoundTripAndLegacyFormatsRestoreEducationEmpty() = runBlocking {
         val version = manifest.getString("contentVersionId");val scene=node("SCENE").getString("contentId")
         repository.markInProgress(version, scene)
         val (prompt, choice, option) = choice();repository.commitChoice(repository.previewChoice(version,prompt,choice,option))
         repository.saveForReview(version, scene);repository.updatePosition(version, courseFor(scene), scene)
+        repository.saveBeliefBefore(version, "BELIEF-BAD-NIGHT-CATASTROPHIC-1", "bad_night", 4)
+        repository.saveBeliefAfter(version, "BELIEF-BAD-NIGHT-CATASTROPHIC-1", "bad_night", 2)
         val id=UUID.randomUUID().toString();val now="2026-10-03T04:00:00Z";val p=node("NOTE_PROMPT")
         repository.saveAuthoredRecord(WorkspaceRecord(id,"LEARNING_NOTE","Private note","private text",now,now),EducationRecord(id,version,p.getString("parentContentId"),p.getString("contentId"),"NOTE",now))
         db.stateAndSummaryDao().putState(AppState(trackingStartDate="2026-10-03"));db.diaryDao().insert(diary("2026-10-03"))
-        val backup=BackupRepository(db,context);val text=backup.export();assertEquals("BACKUP_3.1",JSONObject(text).getString("exportFormatVersion"))
+        val backup=BackupRepository(db,context);val text=backup.export();assertEquals("BACKUP_3.2",JSONObject(text).getString("exportFormatVersion"))
         assertEquals("BACKUP_3.1",backup.preview(java.io.File("../samples/backup-v3.1.example.json").readText()).sourceBackupFormatVersion)
+        assertEquals("BACKUP_3.2",backup.preview(java.io.File("../samples/backup-v3.2.example.json").readText()).sourceBackupFormatVersion)
         assertEquals(1,backup.preview(text).educationProgress.size);assertEquals(1,backup.preview(text).educationRecords.size)
-        val expected=backup.snapshot();db.educationDao().clearProgress();backup.restore(text);assertEquals(expected,backup.snapshot())
-        for (versionName in listOf("v1","v1.1","v2","v2.1","v3")) {
+        assertEquals(1,backup.preview(text).educationBeliefRatings.size)
+        val expected=backup.snapshot();db.educationDao().clearProgress();db.educationDao().clearBeliefRatings();backup.restore(text);assertEquals(expected,backup.snapshot())
+        for (versionName in listOf("v1","v1.1","v2","v2.1","v3","v3.1")) {
             val legacy=java.io.File("../samples/backup-$versionName.example.json").readText()
             val decoded=backup.preview(legacy)
-            assertTrue(versionName,decoded.educationProgress.isEmpty()&&decoded.educationCommittedChoices.isEmpty()&&decoded.educationReviewStates.isEmpty()&&decoded.educationRecords.isEmpty()&&decoded.educationPositions.isEmpty())
+            assertTrue(versionName,decoded.educationProgress.isEmpty()&&decoded.educationCommittedChoices.isEmpty()&&decoded.educationReviewStates.isEmpty()&&decoded.educationRecords.isEmpty()&&decoded.educationPositions.isEmpty()&&decoded.educationBeliefRatings.isEmpty())
         }
     }
 
@@ -199,10 +243,11 @@ class EducationPersistenceTest {
         repository.updatePosition(version,courseFor(scene),scene)
         val id=UUID.randomUUID().toString();val now="2026-10-03T04:00:00Z";val p=node("NOTE_PROMPT")
         repository.saveAuthoredRecord(WorkspaceRecord(id,"LEARNING_NOTE","User title","Only user text",now,now),EducationRecord(id,version,p.getString("parentContentId"),p.getString("contentId"),"NOTE",now))
-        val json=repository.exportJson();assertEquals("EDUCATION_EXPORT_1.0",JSONObject(json).getString("exportFormatVersion"));assertTrue(json.contains("Only user text"));assertFalse(json.contains("educationPositions"));assertFalse(json.contains("diaryEntries"));assertFalse(json.contains("treatmentEpisodes"));assertFalse(json.contains("Safety"))
-        val schema=context.assets.open("education-export-v1.schema.json").bufferedReader().use{JSONObject(it.readText())}
+        repository.saveBeliefBefore(version,"BELIEF-BAD-NIGHT-CATASTROPHIC-1","bad_night",4)
+        val json=repository.exportJson();assertEquals("EDUCATION_EXPORT_1.1",JSONObject(json).getString("exportFormatVersion"));assertTrue(json.contains("Only user text"));assertTrue(json.contains("BELIEF-BAD-NIGHT-CATASTROPHIC-1"));assertFalse(json.contains("educationPositions"));assertFalse(json.contains("diaryEntries"));assertFalse(json.contains("treatmentEpisodes"));assertFalse(json.contains("Safety"))
+        val schema=context.assets.open("education-export-v1.1.schema.json").bufferedReader().use{JSONObject(it.readText())}
         BackupSchemaValidator.validate(JSONObject(json),schema)
-        val text=repository.exportText();assertTrue(text.contains("Only user text"));assertFalse(text.contains("position"));assertEquals(text,repository.exportText())
+        val text=repository.exportText();assertTrue(text.contains("Only user text"));assertTrue(text.contains("信念自评/复评"));assertFalse(text.contains("position"));assertEquals(text,repository.exportText())
     }
 
     @Test fun educationWritesLeaveDiarySafetyAndTreatmentRowsUnchanged() = runBlocking {
@@ -220,7 +265,7 @@ class EducationPersistenceTest {
 
     @Test fun exportJsonDoesNotMirrorPreviewState() {
         val (prompt, choice, option)=choice();val preview=repository.previewChoice(manifest.getString("contentVersionId"),prompt,choice,option)
-        assertNotNull(preview);assertTrue(EducationExportCodec.json(runBlocking{repository.exportProjection()}).contains("EDUCATION_EXPORT_1.0"))
+        assertNotNull(preview);assertTrue(EducationExportCodec.json(runBlocking{repository.exportProjection()}).contains("EDUCATION_EXPORT_1.1"))
         assertTrue(runBlocking{repository.snapshot()}.committedChoices.isEmpty())
     }
 }

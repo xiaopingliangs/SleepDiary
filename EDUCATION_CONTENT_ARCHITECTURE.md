@@ -255,3 +255,30 @@ Course → Knowledge Map → Chapter → Scene
 5. `EducationContentVersion`：静态不可变发布描述符，不是用户行。
 
 P2 可实现上述状态与 BACKUP_3.1/独立 Education export 契约；不因此增加 Treatment route、每日提醒、AI 或个性化建议。CBT-I Protocol 保持 `NONE`。
+
+## 12. Public UX 2.x TopicCatalog metadata
+
+`TopicCatalog` is a read-only metadata layer for deterministic education topic matching. It does not add course content, user state, Room tables, backup fields, or treatment capability.
+
+Each topic contains:
+
+```text
+topicId
+beliefId
+experienceId
+contentVersionId
+contentIds
+boundaryNotice
+active
+```
+
+Rules:
+
+- `experienceId` must resolve to an existing `EducationExperienceDefinitions` entry;
+- `contentIds` must resolve to that Experience's existing registry content;
+- the catalog does not duplicate Experience titles, course body, source locators, or medical claims;
+- titles and sources continue to come from the immutable content registry and existing Experience definitions;
+- only active topics are eligible; a missing or invalid catalog fails closed and produces no suggestion;
+- the catalog version is independent of `EDUCATION_CONTENT_1.0` and `EDUCATION_DATA_1.0`.
+
+The first topic is `TOPIC-BAD-NIGHT` → `bad_night`; exact behavior is in `CONTEXTUAL_EDUCATION_RULES.md`.

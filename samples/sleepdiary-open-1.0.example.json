@@ -1,0 +1,104 @@
+{
+  "manifest": {
+    "format": "SLEEPDIARY_OPEN_DATA",
+    "schemaVersion": "1.0",
+    "exportedAt": "2026-11-19T10:00:00+08:00",
+    "appVersion": "0.4.0",
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "privacyScope": "CORE",
+    "counts": {
+      "diaryEntries": 1,
+      "weeklySummaries": 1,
+      "learningProgress": 1,
+      "learningRecords": 1
+    }
+  },
+  "diaryEntries": [
+    {
+      "sleepDate": "2026-11-18",
+      "timezone": "Asia/Shanghai",
+      "bedEnteredAtLocal": "2026-11-18T23:00:00",
+      "trySleepAtLocal": "2026-11-18T23:20:00",
+      "sleepOnsetLatencyMin": 30,
+      "awakeningCount": 2,
+      "wakeAfterSleepOnsetMin": 45,
+      "finalAwakeningAtLocal": "2026-11-19T06:10:00",
+      "outOfBedAtLocal": "2026-11-19T07:00:00",
+      "sleepQuality": {
+        "code": 3,
+        "label": "一般"
+      },
+      "comment": "看手机, 很久",
+      "source": "USER_ESTIMATE",
+      "consistencyWarning": false,
+      "createdAt": "2026-11-19T07:05:00+08:00",
+      "updatedAt": "2026-11-19T07:05:00+08:00"
+    }
+  ],
+  "weeklySummaries": [
+    {
+      "periodIndex": 1,
+      "periodStartDate": "2026-11-12",
+      "periodEndDate": "2026-11-18",
+      "validEntryCount": 1,
+      "avgSleepOnsetLatencyMin": 30.0,
+      "avgAwakeningCount": 2.0,
+      "avgWakeAfterSleepOnsetMin": 45.0,
+      "avgTerminalWakefulnessMin": 50.0,
+      "avgTimeInBedMin": 480.0,
+      "avgSleepQuality": 3.0,
+      "sourceEntryIds": ["e1"],
+      "ruleVersion": "WEEKLY_1.0",
+      "derived": true,
+      "generatedAt": "2026-11-19T00:00:00+08:00",
+      "revision": 1,
+      "isCurrent": true,
+      "supersedesSummaryId": null
+    }
+  ],
+  "learning": {
+    "contentVersions": ["EDUCATION_CONTENT_2.0-DRAFT"],
+    "progress": [
+      {
+        "contentId": "S1-01",
+        "contentVersion": "EDUCATION_CONTENT_2.0-DRAFT",
+        "state": "COMPLETED",
+        "updatedAt": "2026-11-19T09:30:00+08:00",
+        "completedAt": "2026-11-19T09:30:00+08:00"
+      }
+    ],
+    "choices": [
+      {
+        "contentId": "S1-01",
+        "contentVersion": "EDUCATION_CONTENT_2.0-DRAFT",
+        "optionId": "B",
+        "committedAt": "2026-11-19T09:20:00+08:00",
+        "updatedAt": "2026-11-19T09:20:00+08:00"
+      }
+    ],
+    "records": [
+      {
+        "recordId": "n1",
+        "contentId": "S1-01",
+        "contentVersion": "EDUCATION_CONTENT_2.0-DRAFT",
+        "promptId": null,
+        "recordKind": "REFLECTION",
+        "title": "我的想法",
+        "text": "今天发现，越逼自己睡越清醒。",
+        "createdAt": "2026-11-19T09:20:00+08:00",
+        "updatedAt": "2026-11-19T09:20:00+08:00",
+        "revision": 1
+      }
+    ],
+    "reviewStates": [
+      {
+        "contentId": "S1-01",
+        "contentVersion": "EDUCATION_CONTENT_2.0-DRAFT",
+        "reviewState": "SAVED_FOR_REVIEW",
+        "updatedAt": "2026-11-19T09:25:00+08:00",
+        "reviewedAt": null
+      }
+    ]
+  }
+}

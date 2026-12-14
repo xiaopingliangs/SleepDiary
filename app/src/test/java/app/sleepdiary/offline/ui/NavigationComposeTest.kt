@@ -87,4 +87,28 @@ class NavigationComposeTest {
         compose.onNodeWithTag("time_BED").assertTextContains("09-08 23:00")
         compose.runOnIdle {assertEquals(entry.id,model.state.value.form.id);assertEquals(entry.createdAtUtc,model.state.value.form.createdAtUtc)}
     }
+    @Test fun cancellingEditDoesNotPushAnotherTodayDestination() {
+        val entry=diary();start(Store().also {it.rows=listOf(entry)})
+        compose.onNodeWithText("查看记录").performClick()
+        compose.onNodeWithText("更正明显错误").performClick()
+        compose.onNodeWithText("继续更正").performClick()
+        compose.onNodeWithText("← 返回").performClick()
+        compose.onNodeWithText("查看记录").assertIsDisplayed()
+        compose.runOnUiThread {compose.activity.onBackPressedDispatcher.onBackPressed()}
+        compose.waitForIdle()
+        assertTrue(compose.activity.isFinishing)
+    }
+    @Test fun savingEditDoesNotPushAnotherTodayDestination() {
+        val entry=diary();start(Store().also {it.rows=listOf(entry)})
+        compose.onNodeWithText("查看记录").performClick()
+        compose.onNodeWithText("更正明显错误").performClick()
+        compose.onNodeWithText("继续更正").performClick()
+        compose.onNodeWithTag("save_diary").performClick()
+        compose.waitUntil(5_000) {model.state.value.page==HomePage.SUCCESS}
+        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithText("查看记录").assertIsDisplayed()
+        compose.runOnUiThread {compose.activity.onBackPressedDispatcher.onBackPressed()}
+        compose.waitForIdle()
+        assertTrue(compose.activity.isFinishing)
+    }
 }

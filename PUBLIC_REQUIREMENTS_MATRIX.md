@@ -191,3 +191,36 @@ The frozen fields, keys, transition/deletion behavior, content-version evolution
 | PUB-B-010 | Education export follows EDUCATION_EXPORT_1.0 schema and excludes other domains/course body | `EducationPersistenceTest` schema, determinism and privacy checks | PASS |
 
 P2B unit tests: 428 passed, zero failures/errors/skips. `assembleDebug` passed. This does not include connected-device validation or the P3 user-facing Education/navigation experience.
+
+## Public UX 2.x cognitive link requirements
+
+| ID | Requirement | Acceptance evidence | Status |
+|---|---|---|---|
+| PUB-LINK-001 | 仅使用有效日记中性事实和明确结构化学习状态匹配至多一条预编写教育主题 | rule unit tests + UI test | PARTIAL — automated pass; device pending |
+| PUB-LINK-002 | 不读取笔记正文、Safety 或 Treatment 数据 | dependency/behavior audit | PARTIAL — code boundary implemented; device audit pending |
+| PUB-LINK-003 | 评估不写 Diary/Safety/Treatment/Education 用户状态 | DB before/after tests | PARTIAL — automated path implemented; device upgrade test pending |
+| PUB-LINK-004 | 同一主题可关闭并冷却 7 天，全局开关可关闭匹配 | preference/UI tests | PARTIAL — automated pass; device pending |
+| PUB-LINK-005 | 规则、目录和信号均有独立版本 | version tests | PASS |
+| PUB-LINK-006 | 旧 `ContextualEducationMatcher` 行为和既有日记数据保持不变 | regression + upgrade tests | PARTIAL — regression pass; device upgrade pending |
+| PUB-LINK-007 | 最近 7 天至少 2 晚主观睡眠质量 ≤2 时可匹配同一预编写主题，且不显示“睡眠差/异常”判断 | quality-rule unit tests + UI audit | PARTIAL — automated pass; device pending |
+
+## Belief-rating requirements
+
+| ID | Requirement | Acceptance evidence | Status |
+|---|---|---|---|
+| PUB-BR-001 | 5-level labeled before/after belief ratings are optional, never displayed as numbers, and only explicit user submission writes | repository/UI tests | PARTIAL — automated pass; device pending |
+| PUB-BR-002 | Ratings never infer, auto-fill or write Treatment/Safety/Diary/progress/review/note/position | dependency + DB before/after tests | PARTIAL — automated pass; device audit pending |
+| PUB-BR-003 | Room 8→9 adds belief table/technical marker; `BACKUP_3.2` and `EDUCATION_EXPORT_1.1` carry ratings | migration/backup/export tests | PASS |
+| PUB-BR-004 | Legacy 1.0–3.1 backups restore belief ratings empty | legacy restore tests | PASS |
+| PUB-BR-005 | UI entry only after backup/export support is complete | UI/backup audit | PASS — rating UI backed by `BACKUP_3.2` |
+
+## Diagnostics and problem-report requirements
+
+| ID | Requirement | Acceptance evidence | Status |
+|---|---|---|---|
+| PUB-DIAG-001 | Me provides a read-only run-check screen with versions and row counts | Diagnostics UI tests | PASS |
+| PUB-DIAG-002 | Report contains versions, counts, content hash and optional user description only | repository/UI tests | PASS |
+| PUB-DIAG-003 | Report never contains diary comments/times, note bodies, Safety answers or treatment details | exact-field tests | PASS |
+| PUB-DIAG-004 | Export is user-triggered via SAF; no upload, telemetry or background share | UI/manifest audit | PASS |
+| PUB-DIAG-005 | Opening/running diagnostics does not mutate business tables | DB before/after tests | PASS |
+| PUB-DIAG-006 | Local diagnostic log is bounded, local-only and excludes free text/sensitive context keys | log tests | PASS |

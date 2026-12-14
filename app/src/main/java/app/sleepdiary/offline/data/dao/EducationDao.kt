@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
+import app.sleepdiary.offline.data.entity.EducationBeliefRating
 import app.sleepdiary.offline.data.entity.EducationCommittedChoice
 import app.sleepdiary.offline.data.entity.EducationPosition
 import app.sleepdiary.offline.data.entity.EducationProgress
@@ -56,4 +57,13 @@ interface EducationDao {
     @Query("DELETE FROM education_position WHERE contentVersionId = :version AND courseId = :courseId")
     suspend fun clearPosition(version: String, courseId: String): Int
     @Query("DELETE FROM education_position") suspend fun clearPositions()
+
+    @Query("SELECT * FROM education_belief_rating ORDER BY contentVersionId, beliefId")
+    suspend fun beliefRatings(): List<EducationBeliefRating>
+    @Query("SELECT * FROM education_belief_rating WHERE contentVersionId = :version AND beliefId = :beliefId")
+    suspend fun beliefRating(version: String, beliefId: String): EducationBeliefRating?
+    @Upsert suspend fun putBeliefRating(value: EducationBeliefRating)
+    @Query("DELETE FROM education_belief_rating WHERE contentVersionId = :version AND beliefId = :beliefId")
+    suspend fun clearBeliefRating(version: String, beliefId: String): Int
+    @Query("DELETE FROM education_belief_rating") suspend fun clearBeliefRatings()
 }

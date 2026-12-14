@@ -17,6 +17,7 @@ import app.sleepdiary.offline.data.entity.WorkspaceRecord
 import app.sleepdiary.offline.data.repository.*
 import app.sleepdiary.offline.ui.Action
 import app.sleepdiary.offline.ui.SimplePage
+import app.sleepdiary.offline.ui.theme.OrangePrimaryButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -109,11 +110,13 @@ class WorkspaceModel(private val repository: WorkspaceRepository, private val sa
         } else {
             if(draft.kind == WorkspaceKind.CLINICIAN_NOTE.name) Text("这里是你自己录入的就诊沟通内容。App 不核验医生身份，也不会据此执行或调整治疗。")
             OutlinedTextField(draft.title, model::title, label = { Text("标题（可选）") }, singleLine = true,
+                shape = MaterialTheme.shapes.small,
                 enabled = !model.busy, modifier = Modifier.fillMaxWidth().testTag("workspace_title"))
             OutlinedTextField(draft.body, model::body, label = { Text("写下你的记录") }, minLines = 5, maxLines = 12,
+                shape = MaterialTheme.shapes.small,
                 enabled = !model.busy, modifier = Modifier.fillMaxWidth().testTag("workspace_body"))
             Text("点击保存后才写入本机数据库。")
-            Action("保存个人记录", model::save, !model.busy)
+            OrangePrimaryButton("保存个人记录", model::save, enabled = !model.busy)
         }
     }
     if(discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("放弃未保存的编辑？") },

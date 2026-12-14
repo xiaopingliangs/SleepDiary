@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 enum class HomePage { LOADING, SAFETY, HELP, SAFETY_RESULT, TODAY, FORM, SUCCESS, WEEKLY }
 data class DiaryUiState(
@@ -132,9 +134,33 @@ class DiaryViewModel(
     fun beginNewDiary() {
         if (mutable.value.busy) return
         val now = localDate()
-        val form = DiaryForm(referenceDate = now, zoneId = localZone().id)
+        val prefilledBed = mutable.value.entries
+            .filter { it.sleepDate < now.toString() }
+            .maxByOrNull { it.sleepDate }
+            ?.let { previousBedFor(it, now) }
+        val form = DiaryForm(
+            referenceDate = now,
+            zoneId = localZone().id,
+            bed = prefilledBed,
+            bedPrefilled = prefilledBed != null
+        )
         saved["form"] = form; saved["editing"] = true
         mutable.value = mutable.value.copy(form = form, page = HomePage.FORM, message = null, missing = null, warning = false)
+    }
+
+    /**
+     * Copies the latest saved bedtime clock time to the new sleep date, preserving whether
+     * the original bedtime was on the previous day or after midnight.
+     */
+    private fun previousBedFor(previous: SleepDiaryEntry, referenceDate: LocalDate): LocalDateTime? {
+        if (!DiaryValidator.validate(previous).canSave) return null
+        val previousBed = runCatching { LocalDateTime.parse(previous.bedEnteredAtLocal) }.getOrNull()
+            ?: return null
+        val previousSleepDate = runCatching { LocalDate.parse(previous.sleepDate) }.getOrNull()
+            ?: return null
+        val offsetDays = ChronoUnit.DAYS.between(previousSleepDate, previousBed.toLocalDate())
+        if (offsetDays !in -1L..0L) return null
+        return LocalDateTime.of(referenceDate.plusDays(offsetDays), previousBed.toLocalTime())
     }
     fun editToday() { mutable.value.today?.let { updateForm(DiaryForm.from(it));mutable.value=mutable.value.copy(page=HomePage.FORM) } }
     private fun updateForm(form:DiaryForm) {

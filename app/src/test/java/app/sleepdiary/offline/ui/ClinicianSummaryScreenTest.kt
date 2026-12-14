@@ -109,7 +109,10 @@ class ClinicianSummaryScreenTest {
     } }
     private fun waitForMessage(text: String) { compose.waitUntil(5000) {
         compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    } }
+    }
+        compose.waitForIdle()
+        compose.onNodeWithTag("summary_export_message").assertIsDisplayed()
+    }
     @Test fun exportWritesExactReviewedUtf8SnapshotWithoutDefaultComment() {
         val output = ByteArrayOutputStream()
         shadowOf(compose.activity.contentResolver).registerOutputStream(uri, output)

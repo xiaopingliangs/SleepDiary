@@ -35,6 +35,7 @@ fun TimePickerDialog(field:DiaryField,initial:LocalDateTime,advancedInitially:Bo
     var valueText by rememberSaveable(field.name,initial.toString()) {mutableStateOf(initial.toString())}
     val candidate=LocalDateTime.parse(valueText)
     var advanced by rememberSaveable {mutableStateOf(advancedInitially)}
+    val pickerTextColor=MaterialTheme.colorScheme.onSurface.toArgb()
     Dialog(onDismissRequest=onDismiss) {
         Surface(shape=MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().heightIn(max=(LocalConfiguration.current.screenHeightDp*0.9).dp).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -43,7 +44,7 @@ fun TimePickerDialog(field:DiaryField,initial:LocalDateTime,advancedInitially:Bo
                 if(advanced) AndroidView(factory={context->android.widget.DatePicker(context,null,0,app.sleepdiary.offline.R.style.SleepDiaryDatePicker).apply {
                     calendarViewShown=false;spinnersShown=true;descendantFocusability=android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     init(candidate.year,candidate.monthValue-1,candidate.dayOfMonth){_,year,month,day->valueText=LocalDate.of(year,month+1,day).atTime(LocalDateTime.parse(valueText).toLocalTime()).toString()}
-                }},modifier=Modifier.fillMaxWidth().testTag("picker_date").semantics{contentDescription="调整日期"})
+                }},update={view->tintPicker(view,pickerTextColor)},modifier=Modifier.fillMaxWidth().testTag("picker_date").semantics{contentDescription="调整日期"})
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     NumberWheel("小时",(0..23).toList(),candidate.hour,Modifier.weight(1f),"hour"){valueText=candidate.withHour(it).toString()}
                     val minutes=if(advanced)(0..59).toList()else (listOf(0,15,30,45)+initial.minute).distinct().sorted()
@@ -51,13 +52,27 @@ fun TimePickerDialog(field:DiaryField,initial:LocalDateTime,advancedInitially:Bo
                 }
                 if(!advanced)OutlinedButton(onClick={advanced=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("adjust_datetime")){Text("调整日期和时间")}
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                    TextButton(onClick=onDismiss,modifier=Modifier.heightIn(min=48.dp).testTag("picker_cancel")){Text("取消")}
+                    OutlinedButton(onClick=onDismiss,modifier=Modifier.heightIn(min=48.dp).testTag("picker_cancel")){Text("取消")}
                     Button(onClick={onConfirm(candidate)},modifier=Modifier.heightIn(min=48.dp).testTag("picker_confirm")){Text("确认")}
                 }
             }
         }
     }
 }
+/** Applies the Compose onSurface colour to native spinner internals. */
+private fun tintPicker(view:android.view.View,color:Int) {
+    when(view) {
+        is android.widget.NumberPicker -> {
+            if(android.os.Build.VERSION.SDK_INT>=29) view.textColor=color
+            for(i in 0 until view.childCount)(view.getChildAt(i) as? EditText)?.setTextColor(color)
+        }
+        is android.view.ViewGroup -> {
+            if(view is android.widget.DatePicker) view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            for(i in 0 until view.childCount)tintPicker(view.getChildAt(i),color)
+        }
+    }
+}
+
 @Composable
 private fun NumberWheel(label:String,values:List<Int>,selected:Int,modifier:Modifier,tag:String,onSelect:(Int)->Unit) {
     val latest by rememberUpdatedState(onSelect)
@@ -82,13 +97,15 @@ private fun NumberWheel(label:String,values:List<Int>,selected:Int,modifier:Modi
 @Composable
 fun NumberPickerDialog(field:DiaryField,initial:Int?,onDismiss:()->Unit,onConfirm:(Int)->Unit) {
     val range=if(field==DiaryField.COUNT) 6..99 else 0..1440
-    var text by rememberSaveable { mutableStateOf(initial?.takeIf { it in range }?.toString() ?: "") }
-    val number=text.toIntOrNull()?.takeIf { it in range && (field !in RELATIVE_FIELDS || it % 5 == 0) }
+    val duration=isDurationField(field)
+    var text by rememberSaveable { mutableStateOf(initial?.takeIf { it in range && (!duration || isQuarterHour(it)) }?.toString() ?: "") }
+    val number=text.toIntOrNull()?.takeIf { it in range && (!duration || isQuarterHour(it)) }
     AlertDialog(onDismissRequest=onDismiss,title={Text(field.label)},text={Column {
-        FormTextInput(text,{text=it},field.unit+"（"+range.first+"–"+range.last+(if(field in RELATIVE_FIELDS) "，每 5 分钟" else "")+"）","number_input",keyboardType=KeyboardType.Number)
-        if(text.isNotEmpty()&&number==null) Text(if(field in RELATIVE_FIELDS)"请选择范围内、按 5 分钟递增的整数" else "请选择范围内的明确整数")
-    }},confirmButton={TextButton(onClick={onConfirm(checkNotNull(number))},enabled=number!=null,modifier=Modifier.heightIn(min=48.dp).testTag("number_confirm")){Text("确认")}},
-        dismissButton={TextButton(onClick=onDismiss,modifier=Modifier.heightIn(min=48.dp)){Text("取消")}})
+        FormTextInput(text,{text=it},field.unit+"（"+range.first+"–"+range.last+(if(duration) "，每 15 分钟" else "")+"）","number_input",keyboardType=KeyboardType.Number)
+        if(initial!=null&&duration&&!isQuarterHour(initial)) Text("原记录约 $initial 分钟，会保留原值；如需修改，请按 15 分钟选择。",color=MaterialTheme.colorScheme.primary)
+        if(text.isNotEmpty()&&number==null) Text(if(duration)"请选择范围内、按 15 分钟递增的整数" else "请选择范围内的明确整数")
+    }},confirmButton={Button(onClick={onConfirm(checkNotNull(number))},enabled=number!=null,modifier=Modifier.heightIn(min=48.dp).testTag("number_confirm")){Text("确认")}},
+        dismissButton={OutlinedButton(onClick=onDismiss,modifier=Modifier.heightIn(min=48.dp)){Text("取消")}})
 }
 
 
@@ -123,7 +140,7 @@ fun FormTextInput(value:String,onChange:(String)->Unit,label:String,tag:String,e
             editor.setTextColor(textColor)
             editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,textSize)
             editor.syncValue(value)
-        },modifier=Modifier.fillMaxWidth().heightIn(min=56.dp).border(1.dp,MaterialTheme.colorScheme.outline,MaterialTheme.shapes.medium)
+        },modifier=Modifier.fillMaxWidth().heightIn(min=56.dp).border(1.dp,MaterialTheme.colorScheme.outlineVariant,MaterialTheme.shapes.small)
             .testTag(tag).semantics {
                 contentDescription=label
                 editableText=AnnotatedString(value)

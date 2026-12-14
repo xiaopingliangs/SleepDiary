@@ -18,7 +18,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
+        versionCode = 5
         versionName = domainVersions.getProperty("appVersion")
         mapOf(
             "SPEC_VERSION" to "specVersion",

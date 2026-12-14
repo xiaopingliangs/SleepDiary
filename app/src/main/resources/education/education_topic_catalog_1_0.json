@@ -1,0 +1,18 @@
+{
+  "catalogVersion": "TOPIC_CATALOG_1.0",
+  "topics": [
+    {
+      "topicId": "TOPIC-BAD-NIGHT",
+      "beliefId": "BELIEF-BAD-NIGHT-CATASTROPHIC-1",
+      "experienceId": "bad_night",
+      "contentVersionId": "PUBLIC_EDUCATION_CONTENT_1.0-CANDIDATE",
+      "contentIds": [
+        "SCENE-CH05-CARD1",
+        "COGNITIVE-EXERCISE-CH05-CARD1",
+        "CONTENT-BLOCK-CH05-CARD1-DETAIL"
+      ],
+      "boundaryNotice": "一般教育内容；不诊断、不根据个人数据给建议、不创建或改变治疗。",
+      "active": true
+    }
+  ]
+}

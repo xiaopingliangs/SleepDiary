@@ -8,7 +8,7 @@
 
 Education 系统提供低负担、可追溯、完全离线的睡眠知识和 CBT-I 概念教育。用户可以按需阅读、明确保存进度、标记稍后复习并写下自己的记录。
 
-Education 不判断治疗适用性，不改变 TreatmentState，不创建计划。Public UX 2.0 仅允许独立的窄范围本机规则读取有效日记中性事实，并匹配至预先写好的 Experience；规则不生成新内容或个人建议，详见 `CONTEXTUAL_EDUCATION_RULES.md`。
+Education 不判断治疗适用性，不改变 TreatmentState，不创建计划。Public UX 2.0 仅允许独立的窄范围本机规则读取有效日记中性事实和用户明确的结构化学习状态，并匹配至预先写好的 Experience；规则不生成新内容或个人建议，不读取自由文本、Safety 或 Treatment 数据，详见 `CONTEXTUAL_EDUCATION_RULES.md`。
 
 ## 2. 内容层级
 
@@ -143,11 +143,14 @@ Education 可以：
 - 解释 CBT-I 包含哪些常见组成；
 - 说明专业人员在安全和治疗计划中的作用；
 - 使用不针对个人的示例；
-- 鼓励用户在需要时向医生提问。
+- 鼓励用户在需要时向医生提问；
+- 根据有效日记的中性事实和用户明确的结构化学习状态，匹配至多一条预编写教育主题；该匹配不是“最适合你的”排序、个性化推荐、诊断或治疗决定。
 
 Education 不可以：
 
-- 根据用户数据选择“最适合你的”内容；
+- 根据用户数据对内容做“最适合你的”排序、评分或个性化推荐；
+- 读取笔记正文、Safety 或 Treatment 数据来匹配内容；
+- 根据匹配结果写入 Treatment 或改变学习状态；
 - 给出个人睡眠窗口、时间、阈值或调整量；
 - 宣称用户适合或不适合 CBT-I；
 - 把完成课程解释为完成治疗；
@@ -373,4 +376,38 @@ This UX layer does not revise V4 text, registry IDs, hashes, sources, classifica
 
 ## 17. Contextual education boundary
 
-Today and Understand may show at most one optional pre-authored Experience suggestion derived from a recent valid diary estimate. The matcher is read-only and deterministic, has a local opt-out, and does not add review items or write Education progress. Exact matching behavior is in `CONTEXTUAL_EDUCATION_RULES.md`.
+Today and Understand may show at most one optional pre-authored Experience suggestion derived from valid diary neutral facts and explicit structured learning state. The matcher is read-only, deterministic, versioned, has a local opt-out, and does not read free-text notes, Safety, or Treatment. It does not add review items or write Education progress. Exact matching behavior is in `CONTEXTUAL_EDUCATION_RULES.md`.
+
+## 18. Education topic matching boundary
+
+Education may run the deterministic rule registry defined in `CONTEXTUAL_EDUCATION_RULES.md`.
+
+Inputs: `DiaryNeutralSignal v1`, `LearningSignal v1`, `TopicCatalog v1`.
+
+Output: 0 or 1 `TopicSuggestion`.
+
+Boundaries:
+
+- pre-authored content only; no runtime generation or paraphrase;
+- structured signals only; no free-text analysis;
+- no Safety/Treatment reads;
+- no writes to Diary/Safety/Treatment/Education user state;
+- at most one suggestion per local day across Today and Understand;
+- dismissible; local opt-out; no push;
+- deterministic, versioned, testable.
+
+`TopicCatalog` references existing content IDs and `sourceRefs`; it does not introduce new medical claims or copy content bodies.
+
+## 19. Belief self-rating boundary
+
+Education may offer an optional before/after belief self-rating for an authored Experience. The first supported beliefs are `BELIEF-BAD-NIGHT-CATASTROPHIC-1` for `bad_night`, `BELIEF-SLEEP-EFFORT-1` for `sleep_effort`, and `BELIEF-MORNING-EARLY-1` for `morning_time`.
+
+- The user sees five vague labels: 完全不相信、比较不相信、一半一半、比较相信、非常相信.
+- Only the label is shown; the stored 1–5 value is never displayed as a score, percentage, delta or grade.
+- Before and after ratings are optional; the user can skip without affecting reading, progress, review or completion.
+- Only an explicit label selection writes a rating; opening, previewing, scrolling or inferred behavior never writes.
+- A rating never changes Treatment, Safety, Diary, Weekly, progress, review, note or position data.
+- The UI may show the user's own before/after labels in the Experience and in a “我的信念记录” summary on the Understand home, but must not judge improvement or recommend a treatment action.
+- The summary appears only when at least one rating exists; it lists only rated topics and never shows a numeric score, delta, rank or trend.
+- Rating rows use `EDUCATION_DATA_1.1`; the full backup is `BACKUP_3.2` and the Education export is `EDUCATION_EXPORT_1.1`. Legacy backups restore ratings empty.
+- The UI must not expose an integer, score, trend, streak or comparison rank.

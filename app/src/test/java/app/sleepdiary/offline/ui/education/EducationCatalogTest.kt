@@ -50,4 +50,24 @@ class EducationCatalogTest {
         assertEquals(listOf("must", "clock_watch", "accept"), spec.stages.single().choices.map { it.key })
         assertEquals(listOf("must", "clock_watch", "accept"), spec.outcomes.map { it.id })
     }
+
+    @Test fun onlyApprovedSimulationScenesAreInteractiveAndChapterFourStaysConceptOnly() {
+        val catalog = PublicEducationCatalog.parse(manifest())
+        val simScenes = catalog.nodes.values.filter { it.kind == "SCENE" && it.payload.optString("type") == "sim" }
+        assertEquals(
+            setOf("SCENE-CH02-SIM", "SCENE-CH03-LOOP", "SCENE-CH03-PAUSE", "SCENE-CH04-WHY-SHORT"),
+            simScenes.map { it.id }.toSet()
+        )
+        listOf("SCENE-CH02-SIM", "SCENE-CH03-LOOP", "SCENE-CH03-PAUSE").forEach { id ->
+            val spec = buildSimulationSpec(catalog.node(id), catalog)
+            assertTrue("$id should offer approved choices", spec.hasInteractiveChoices())
+            assertTrue("$id meters keep their authored initial position", spec.meters.all { it.hasInitial })
+        }
+        val concept = buildSimulationSpec(catalog.node("SCENE-CH04-WHY-SHORT"), catalog)
+        assertFalse(concept.hasInteractiveChoices())
+        assertTrue(concept.meters.isNotEmpty())
+        assertTrue(concept.meters.none { it.hasInitial })
+        assertTrue(concept.outcomes.isNotEmpty())
+        assertEquals("PUBLIC_CONCEPT_ONLY", catalog.node("SCENE-CH04-WHY-SHORT").classification)
+    }
 }

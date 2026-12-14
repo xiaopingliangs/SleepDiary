@@ -7,7 +7,8 @@ internal data class SimulationMeter(
     val id: String,
     val label: String,
     val tone: String,
-    val initial: Int
+    val initial: Int,
+    val hasInitial: Boolean
 )
 
 internal data class SimulationFeedback(
@@ -48,6 +49,9 @@ internal data class SimulationSpec(
     val outcomes: List<SimulationOutcome>
 )
 
+internal fun SimulationSpec.hasInteractiveChoices(): Boolean =
+    stages.any { stage -> stage.choices.isNotEmpty() }
+
 internal fun buildSimulationSpec(
     scene: PublicEducationNode,
     catalog: PublicEducationCatalog
@@ -67,7 +71,8 @@ private fun meterFrom(node: PublicEducationNode) = SimulationMeter(
     id = node.payload.optString("id").ifBlank { node.id },
     label = node.payload.optString("label").ifBlank { node.title },
     tone = node.payload.optString("tone"),
-    initial = node.payload.optInt("initial", 2).coerceIn(0, 4)
+    initial = node.payload.optInt("initial", 2).coerceIn(0, 4),
+    hasInitial = node.payload.has("initial")
 )
 
 private fun stageFrom(node: PublicEducationNode) = SimulationStage(

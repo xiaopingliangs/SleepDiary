@@ -26,7 +26,8 @@ data class EducationUserDataSnapshot(
     val committedChoices: List<EducationCommittedChoice>,
     val reviewStates: List<EducationReviewState>,
     val records: List<EducationRecord>,
-    val positions: List<EducationPosition>
+    val positions: List<EducationPosition>,
+    val beliefRatings: List<EducationBeliefRating> = emptyList()
 )
 
 class EducationRepository(
@@ -58,21 +59,23 @@ class EducationRepository(
         val review = dao.reviewStates()
         val records = dao.records()
         val positions = dao.positions()
+        val beliefs = dao.beliefRatings()
         val ids = (progress.map { it.contentVersionId } + choices.map { it.contentVersionId } +
             review.map { it.contentVersionId } + records.map { it.contentVersionId } +
-            positions.map { it.contentVersionId }).toSet()
-        EducationUserDataSnapshot(index.versions(ids), progress, choices, review, records, positions)
+            positions.map { it.contentVersionId } + beliefs.map { it.contentVersionId }).toSet()
+        EducationUserDataSnapshot(index.versions(ids), progress, choices, review, records, positions, beliefs)
     }
 
     suspend fun exportProjection(): EducationExport = db.withTransaction {
         val dao = db.educationDao()
-        val progress = dao.progress(); val choices = dao.choices(); val review = dao.reviewStates(); val records = dao.records()
+        val progress = dao.progress(); val choices = dao.choices(); val review = dao.reviewStates(); val records = dao.records(); val beliefs = dao.beliefRatings()
         val ids = (progress.map { it.contentVersionId } + choices.map { it.contentVersionId } +
-            review.map { it.contentVersionId } + records.map { it.contentVersionId }).toSet()
+            review.map { it.contentVersionId } + records.map { it.contentVersionId } +
+            beliefs.map { it.contentVersionId }).toSet()
         val joined = records.map { association ->
             EducationExportRecord(association, checkNotNull(db.workspaceDao().byId(association.workspaceRecordId)))
         }
-        EducationExport(Versions.EDUCATION_DATA_SCHEMA, index.versions(ids), progress, choices, review, joined)
+        EducationExport(Versions.EDUCATION_DATA_SCHEMA, index.versions(ids), progress, choices, review, joined, beliefs)
     }
 
     suspend fun exportJson(): String = EducationExportCodec.json(exportProjection())
@@ -154,6 +157,71 @@ class EducationRepository(
 
     suspend fun clearPosition(version: String, courseId: String) = db.withTransaction {
         base(version); db.educationDao().clearPosition(version, courseId)
+    }
+
+    /** Explicit user submission only; no opening/preview path may call this. */
+    suspend fun saveBeliefBefore(
+        version: String,
+        beliefId: String,
+        experienceId: String,
+        value: Int
+    ): EducationBeliefRating = saveBelief(version, beliefId, experienceId, value, before = true)
+
+    /** Explicit user submission only; re-rating replaces the after side, not the before side. */
+    suspend fun saveBeliefAfter(
+        version: String,
+        beliefId: String,
+        experienceId: String,
+        value: Int
+    ): EducationBeliefRating = saveBelief(version, beliefId, experienceId, value, before = false)
+
+    private suspend fun saveBelief(
+        version: String,
+        beliefId: String,
+        experienceId: String,
+        value: Int,
+        before: Boolean
+    ): EducationBeliefRating = db.withTransaction {
+        base(version)
+        require(beliefId.matches(Regex("[A-Z][A-Z0-9_-]{2,127}"))) { "Invalid beliefId" }
+        require(experienceId.isNotBlank()) { "experienceId must not be blank" }
+        require(value in 1..5) { "belief rating must be 1..5 (five vague labels)" }
+        val dao = db.educationDao()
+        val old = dao.beliefRating(version, beliefId)
+        require(old == null || old.experienceId == experienceId) {
+            "beliefId cannot change experience within one content version"
+        }
+        val current = now()
+        val valueRow = if (before) {
+            EducationBeliefRating(
+                contentVersionId = version,
+                beliefId = beliefId,
+                experienceId = experienceId,
+                beforeValue = value,
+                beforeAtUtc = current,
+                afterValue = old?.afterValue,
+                afterAtUtc = old?.afterAtUtc
+            )
+        } else {
+            EducationBeliefRating(
+                contentVersionId = version,
+                beliefId = beliefId,
+                experienceId = experienceId,
+                beforeValue = old?.beforeValue,
+                beforeAtUtc = old?.beforeAtUtc,
+                afterValue = value,
+                afterAtUtc = current
+            )
+        }
+        dao.putBeliefRating(valueRow)
+        check(dao.beliefRating(version, beliefId) == valueRow)
+        valueRow
+    }
+
+    suspend fun clearBeliefRating(version: String, beliefId: String) = db.withTransaction {
+        base(version)
+        require(beliefId.matches(Regex("[A-Z][A-Z0-9_-]{2,127}"))) { "Invalid beliefId" }
+        db.educationDao().clearBeliefRating(version, beliefId)
     }
 
     /** Saves the user text and its one-to-one Education association atomically. */

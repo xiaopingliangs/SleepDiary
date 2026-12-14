@@ -30,7 +30,7 @@ class BackupTest {
  @Test fun freshStateDoesNotClaimOnboarding(){assertFalse(AppState().hasCompletedOnboarding)}
  @Test fun previousExamplePasses(){assertTrue(repo.preview(sample("v1.1")).state.hasCompletedOnboarding)}
  @Test fun legacyExampleDefaultsFalse(){assertFalse(repo.preview(sample("v1")).state.hasCompletedOnboarding)}
- @Test fun trueRoundTripReplacesData()=runBlocking{seed();val expected=repo.snapshot();val text=repo.export();assertEquals("BACKUP_3.1",JSONObject(text).getString("exportFormatVersion"));db.diaryDao().insert(diary("2026-09-10"));repo.restore(text);assertEquals(expected,repo.snapshot())}
+ @Test fun trueRoundTripReplacesData()=runBlocking{seed();val expected=repo.snapshot();val text=repo.export();assertEquals("BACKUP_3.2",JSONObject(text).getString("exportFormatVersion"));db.diaryDao().insert(diary("2026-09-10"));repo.restore(text);assertEquals(expected,repo.snapshot())}
  @Test fun parseableLegacyChronologyRoundTripsWithoutNormalization()=runBlocking {
   val legacy=diary("2026-09-09").copy(bedEnteredAtLocal="2026-09-08T00:00:00")
   assertFalse(app.sleepdiary.offline.domain.validation.DiaryValidator.validate(legacy).canSave)

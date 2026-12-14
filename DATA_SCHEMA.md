@@ -259,3 +259,26 @@ P2A 冻结合同，供未来 Room 6→7 无损迁移实现；**当前仍是 Room
 `EducationContentVersion` is a static packaged registry descriptor, not a Room table. `EducationExport` is a temporary projection, not a Room table. Preview never persists; only explicit Commit stores one current choice per prompt/version. Explicit actions with clear learning-milestone semantics may write progress; opening, scrolling, automatic navigation and position updates alone never create `COMPLETED`. No dwell, scroll history/percentage, click trail, streak or engagement score is stored. Education cannot write or affect Diary, Safety or Treatment.
 
 Room 6→7 creates exactly these five empty tables, preserves all existing rows, and may update only the technical AppState backup marker to `BACKUP_3.1`. Existing Room migrations and exported schema history remain unchanged. Complete field/delete/validation semantics are frozen in `EDUCATION_USER_DATA_CONTRACT.md`.
+
+## 16. Belief rating — Room 9 / `EDUCATION_DATA_1.1`
+
+Status: data layer, `BACKUP_3.2` and `EDUCATION_EXPORT_1.1` implemented 2026-11-09; UI is pending.
+
+Room 7→8 adds exactly one table; Room 8→9 updates only the technical AppState backup marker. Existing tables and rows remain unchanged:
+
+| Table | Key / relation | Required state |
+|---|---|---|
+| `education_belief_rating` | PK `(contentVersionId, beliefId)`, index `experienceId` | stable `beliefId`/`experienceId`; nullable before/after 1..5 label value + UTC pair; UI shows labels only, never a numeric score; `educationDataSchemaVersion = EDUCATION_DATA_1.1` |
+
+Rules:
+
+- before value/UTC and after value/UTC must each be present or absent together;
+- only explicit user submission writes; opening, previewing, scrolling or inferred state never writes;
+- before and after sides update independently;
+- no auto progress/review/note/position/Treatment/Safety/Diary write;
+- migration 7→8 creates an empty table; migration 8→9 updates only the technical `AppState.backupFormatVersion` to `BACKUP_3.2`;
+- `BACKUP_3.2` adds `educationBeliefRatings[]`; legacy 1.0–3.1 backups restore this collection empty;
+- `EDUCATION_EXPORT_1.1` adds `beliefRatings[]`;
+- no UI entry point is exposed until the UI step is complete.
+
+Full addendum and tests are in `EDUCATION_USER_DATA_CONTRACT.md` and `docs/BELIEF_RATING_INCREMENT.md`.

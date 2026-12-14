@@ -12,7 +12,10 @@ data class ContextualEducationSuggestion(
     val sourceEntryId: String,
     val sourceSleepDate: LocalDate,
     val estimatedSleepDurationMinutes: Int,
-    val question: String
+    val question: String,
+    val topicId: String? = null,
+    val reasonCodes: List<String> = emptyList(),
+    val explanation: String? = null
 )
 
 /** Strictly bounded matching of a neutral diary fact to one authored Education Experience. */

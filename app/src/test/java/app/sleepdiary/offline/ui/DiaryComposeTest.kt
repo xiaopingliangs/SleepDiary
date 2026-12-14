@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.sleepdiary.offline.ui.diary.*
+import app.sleepdiary.offline.ui.theme.OrangeBackground
 import app.sleepdiary.offline.ui.theme.SleepDiaryTheme
 import app.sleepdiary.offline.diary
 import org.junit.*
@@ -33,7 +34,7 @@ class DiaryComposeTest {
         compose.setContent {SleepDiaryTheme(dark) {
             val density=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density,fontScale)) {
-                Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {DiaryScreen(DiaryUiState(form(),page=HomePage.FORM),{_,_->},onNumber,{}, {}, {}, {})}
+                OrangeBackground(Modifier.fillMaxSize()) {DiaryScreen(DiaryUiState(form(),page=HomePage.FORM),{_,_->},onNumber,{}, {}, {}, {})}
             }
         }}
     }
@@ -43,6 +44,38 @@ class DiaryComposeTest {
         compose.onNodeWithTag("picker_cancel").performClick()
         compose.onNodeWithTag("time_BED").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription,"未填写"))
     }
+    @Test fun prefilledBedtimeShowsHintUntilUserChangesIt() {
+        var state by mutableStateOf(
+            DiaryUiState(
+                form = form().copy(
+                    bed = LocalDateTime.parse("2026-09-08T23:00:00"),
+                    bedPrefilled = true
+                ),
+                page = HomePage.FORM
+            )
+        )
+        compose.setContent {
+            SleepDiaryTheme {
+                DiaryScreen(
+                    state,
+                    { field, value -> state = state.copy(form = state.form.answerTime(field, value)) },
+                    { _, _ -> },
+                    {},
+                    {},
+                    {},
+                    {}
+                )
+            }
+        }
+        compose.onNodeWithTag("bed_prefilled_hint").assertExists()
+        compose.runOnIdle {
+            state = state.copy(
+                form = state.form.answerTime(DiaryField.BED, LocalDateTime.parse("2026-09-08T22:30:00"))
+            )
+        }
+        compose.onNodeWithTag("bed_prefilled_hint").assertDoesNotExist()
+    }
+
     @Test fun explicitConfirmationAloneEmitsAnswer() {
         var answer:LocalDateTime?=null
         compose.setContent {SleepDiaryTheme {TimePickerDialog(DiaryField.BED,form().pickerPosition(DiaryField.BED),onDismiss={},onConfirm={answer=it})}}
@@ -90,6 +123,86 @@ class DiaryComposeTest {
         compose.onNodeWithTag("choice_WASO_0").performClick()
         compose.runOnIdle {assertEquals(listOf(DiaryField.SOL to 15,DiaryField.WASO to 0),answers)}
     }
+    @Test fun durationChoicesAreVerticalAndLastOptionReachable() {
+        screen()
+        compose.onNodeWithTag("diary_fields").performScrollToIndex(DiaryField.SOL.ordinal)
+        compose.onNodeWithTag("input_SOL").performClick()
+        val first=compose.onNodeWithTag("choice_SOL_0").fetchSemanticsNode().boundsInRoot
+        val second=compose.onNodeWithTag("choice_SOL_15").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.left,second.left,1f)
+        assertTrue(second.top>first.bottom)
+        compose.onNodeWithTag("choice_SOL_240").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun relativeDurationChoicesAreVerticalAndLastOptionReachable() {
+        screen()
+        compose.onNodeWithTag("input_TRY").performScrollTo().performClick()
+        val first=compose.onNodeWithTag("choice_TRY_0").fetchSemanticsNode().boundsInRoot
+        val second=compose.onNodeWithTag("choice_TRY_15").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.left,second.left,1f)
+        assertTrue(second.top>first.bottom)
+        compose.onNodeWithTag("choice_TRY_240").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun durationChoicesOnlyOfferQuarterHourSegments() {
+        screen()
+        DURATION_FIELDS.forEach { field ->
+            compose.onNodeWithTag("diary_fields").performScrollToIndex(field.ordinal)
+            compose.onNodeWithTag("input_${field.name}").performClick()
+            DURATION_QUICK_CHOICES.forEach { value ->
+                compose.onNodeWithTag("choice_${field.name}_$value").assertExists()
+            }
+            listOf(5, 10, 20, 25, 35, 50, 55).forEach { value ->
+                compose.onNodeWithTag("choice_${field.name}_$value").assertDoesNotExist()
+            }
+            compose.onNodeWithTag("choice_close_${field.name}").performClick()
+        }
+    }
+
+    @Test fun durationOtherOnlyAcceptsQuarterHours() {
+        var answer: Int? = null
+        compose.setContent { SleepDiaryTheme { NumberPickerDialog(DiaryField.WASO, null, {}, { answer = it }) } }
+        compose.onNodeWithTag("number_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("number_input").performTextReplacement("25")
+        compose.onNodeWithTag("number_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("number_input").performTextReplacement("30")
+        compose.onNodeWithTag("number_confirm").performClick()
+        compose.runOnIdle { assertEquals(30, answer) }
+    }
+
+    @Test fun legacyNonQuarterHourValueIsPreservedUntilExplicitChoice() {
+        var changeCount = 0
+        var answer: Int? = null
+        val legacy = form().copy(sol = 25)
+        compose.setContent {
+            SleepDiaryTheme {
+                OrangeBackground(Modifier.fillMaxSize()) {
+                    DiaryScreen(
+                        DiaryUiState(legacy, page = HomePage.FORM),
+                        { _, _ -> },
+                        { _, value -> changeCount++; answer = value },
+                        {}, {}, {}, {}
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("diary_fields").performScrollToIndex(DiaryField.SOL.ordinal)
+        compose.onNodeWithTag("input_SOL").performClick()
+        compose.onNodeWithText("当前记录约 25 分钟", substring = true).assertExists()
+        compose.onNodeWithTag("choice_close_SOL").performClick()
+        compose.runOnIdle { assertEquals(0, changeCount) }
+        compose.onNodeWithTag("input_SOL").performClick()
+        compose.onNodeWithTag("choice_SOL_30").performClick()
+        compose.runOnIdle { assertEquals(1, changeCount); assertEquals(30, answer) }
+    }
+
+    @Test fun relativeDurationFooterKeepsBothActionsVisible() {
+        screen()
+        compose.onNodeWithTag("input_TRY").performScrollTo().performClick()
+        compose.onNodeWithTag("other_TRY").assertIsDisplayed()
+        compose.onNodeWithText("调整具体日期和时间").assertIsDisplayed()
+    }
+
     @Test fun moreRequiresExplicitInteger() {
         var answer:Int?=null
         compose.setContent {SleepDiaryTheme {NumberPickerDialog(DiaryField.COUNT,null,{}, {answer=it})}}
@@ -111,8 +224,8 @@ class DiaryComposeTest {
         compose.onNodeWithTag("save_diary").assertHeightIsAtLeast(48.dp)
         compose.onNodeWithTag("diary_fields").performScrollToIndex(DiaryField.SOL.ordinal)
         compose.onNodeWithTag("input_SOL").performClick()
-        compose.onNodeWithTag("choice_SOL_5").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("choice_SOL_5").assertContentDescriptionEquals(DiaryField.SOL.label+" 5分钟")
+        compose.onNodeWithTag("choice_SOL_15").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("choice_SOL_15").assertContentDescriptionEquals(DiaryField.SOL.label+" 15 分钟")
     }
     @Test fun noUnapprovedSleepFieldsExistAcrossForm() {
         screen()

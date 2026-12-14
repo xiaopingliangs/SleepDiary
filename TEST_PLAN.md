@@ -289,16 +289,19 @@ A→B：A 有 summary 则修订；B 已结束且有 summary 则修订；B 未结
 | T-UX-001 | 未填写字段打开 picker 后直接关闭、返回或取消；另测滚动后取消 | 仍为 UNANSWERED / 未填写；不更新表单已回答值，不新建或修改 SleepDiaryEntry |
 | T-UX-002 | 分别打开四个时间 picker，初始位于约 22:00、22:30、06:00、06:30–07:00 anchor | anchor 仅定位；字段未回答，数据库无该默认答案；仅浏览所有 anchor 后仍不能保存不完整记录 |
 | T-UX-003 | 在 anchor 处直接明确确认，或滚动选择后确认 | 仅在确认后写入 ViewModel/form state 的已回答值；不等于已保存数据库，仍需执行正式保存事务 |
-| T-UX-004 | 逐个点击 SOL/WASO quick choice；进入“其他”选择后确认或取消 | 整数写入正确字段、单位为分钟；SOL/WASO 不串值，不预选；“其他”仅打开或取消不回答，技术范围沿用 DATA_SCHEMA |
+| T-UX-004 | 逐个点击 SOL/WASO quick choice；进入“其他”选择后确认或取消 | 选项和“其他”都只能是 15 分钟倍数；整数写入正确字段、单位为分钟；SOL/WASO 不串值，不预选；“其他”仅打开或取消不回答，技术范围沿用 DATA_SCHEMA |
 | T-UX-005 | 夜醒次数点击 0–5；“更多”选择 6、99 及越界值；取消选择器 | 仅保存明确整数；6–99 有效，越界不能确认，不保存“5+”或“更多”；取消不生成答案 |
 | T-UX-006 | 新表单睡眠质量与逐个点击五个选项 | 没有默认值，不默认“一般”；很差到很好分别写入 1–5 |
 | T-UX-007 | “日期不对？调整”输入白天睡眠、倒班、跨午夜；精细输入非 15 分钟倍数 | 保留完整 local datetime，支持所选日期；不要求秒，不强行取整，仍应用既有时间顺序校验 |
 | T-UX-008 | 检查每日输入字段及界面文案 | 仅现有 8 个核心构念和可选备注，不新增 TST、SE、总睡眠时长或“睡了几个小时”字段 |
 | T-UX-009 | 系统字体放大并启用 TalkBack 操作全部输入、确认、取消和日期调整 | 字段名、单位、答案/未填写状态可识别；选项可访问且可操作，不遮挡关键操作 |
 | T-UX-010 | 检查时间入口、quick choices、质量选项、“更多”及主要操作 | 每个主要触摸目标至少 48dp |
-| T-UX-011 | 确认一个字段后导航；纵向滚动表单及横向 quick choices | 可轻微滚动到下个未填写字段，不自动弹出下一 picker；时间滚轮置于 sheet/dialog，不与主页面纵向滚动冲突 |
+| T-UX-011 | 确认一个字段后导航；纵向滚动表单及全屏纵向 quick choices | 可轻微滚动到下个未填写字段，不自动弹出下一 picker；quick choices 纵向排列、可滚动到最后一项，不使用横向滚动；时间滚轮/日期选择器保持原布局 |
 | T-UX-012 | 回到已回答/已有数据库记录的字段，打开并取消 picker | 保留原值；只有明确选择或确认才修改表单，不因 anchor 覆盖已保存值 |
 | T-UX-013 | 检查填写完成和数据展示效果 | 无连续打卡、完成动画奖励、睡眠评分、红绿评价或“今天比昨天好/差” |
+| T-UX-014 | 逐个打开 SOL、WASO、夜醒次数、入睡延迟、离床延迟、质量选项 | 全屏纵向展示，常用值首屏可见，最后一项可纵向滚动到达；不出现横向滚动；时长选项只出现 15 分钟段；时间/日期选择器不变 |
+| T-UX-015 | 在 SOL/WASO/入睡延迟/离床延迟的“其他”中输入 5、10、20、25、30、0、1440 | 非 15 倍数不能确认；0、15、30、1440 等 15 的倍数可确认；取消不写入 |
+| T-UX-016 | 打开含旧 5/10/20/25 分钟值的记录；查看字段、打开时长选项并关闭；再明确选择 30 | 原值原样显示并保留，不自动取整；关闭不修改；只有明确点选或确认新的 15 分钟值才更新 |
 
 ## 17. P0 — SPEC-0.1.2 完整功能
 
@@ -341,3 +344,110 @@ P0：初始化/数据库重开代次稳定；四代备份均重新生成代次�
 - The explanation identifies local-only matching and disclaims diagnosis/treatment; no diary mutation occurs.
 - The user can disable matching from Me; the local preference persists across app recreation and is excluded from Room and backup.
 - Matching does not mutate Diary, Safety, Education user state, Treatment episodes/audit, plan, or state. No SE or treatment window is calculated.
+
+## Public UX 2.x — 认知联动规则
+
+以下为新增测试，不删除、不替代既有 P0。旧 `ContextualEducationMatcherTest` 继续作为回归基线。
+
+### A. P0 — 数据保留与升级
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-LINK-DATA-001 | 在当前 0.2.2、含约两个月日记的数据库上覆盖安装新 APK | 启动成功；日记条数、UUID、原始时间字符串、`createdAtUtc`、`updatedAtUtc` 全不变；不触发 migration |
+| T-LINK-DATA-002 | 运行认知联动规则前后，对 Diary、Safety、Weekly、Workspace、Education 五表做全字段快照对比 | 完全一致；不写 progress/choice/review/record/position |
+| T-LINK-DATA-003 | 点击“不用了”并重启 | 只改变本地 SharedPreferences；不进 Room、不进备份；日记和学习数据不变 |
+| T-LINK-DATA-004 | 对含两个月数据的现有库执行 `BACKUP_3.1` 导出、预览、恢复 | 与升级前一致；旧格式恢复仍为空 Education 集合；无新字段 |
+| T-LINK-DATA-005 | 建议显示时旋转、切后台、进程被杀、重开 | 不产生重复建议状态或重复写入；已保存日记不变 |
+| T-LINK-DATA-006 | 历史中存在无效日期/时间行 | 该行被跳过；不修复、不删除、不重写；其他有效行仍可参与匹配 |
+
+### B. P0 — 规则行为
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-LINK-RULE-001 | 最近 7 天有效日记少于 3 天 | 不显示建议 |
+| T-LINK-RULE-002 | 有效日记 ≥ 3 天，但没有估计睡眠 ≤ 240 分钟的日子 | 不显示建议 |
+| T-LINK-RULE-003 | 有效日记 ≥ 3 天，且至少 1 天估计睡眠 ≤ 240 分钟 | 显示 1 条 `bad_night` 主题建议 |
+| T-LINK-RULE-004 | 无效 chronology、负值、不可表示值 | 跳过该行，不崩溃、不重写 |
+| T-LINK-RULE-005 | `bad_night` 正在学习/已完成/已收藏复习/已有明确笔记关联 | 不显示建议 |
+| T-LINK-RULE-006 | 7 天内关闭过该主题 | 不显示；7 天后可再次出现 |
+| T-LINK-RULE-007 | 在“我的”关闭全部日记匹配 | 不显示建议 |
+| T-LINK-RULE-008 | 学习状态或主题目录不可用 | fail closed，不显示建议，不写业务数据 |
+| T-LINK-RULE-009 | 相同输入重复计算 | 结果确定、稳定，不依赖隐藏状态 |
+| T-LINK-RULE-010 | 同时进入“今日”和“了解” | 两处合计最多一条；不重复展示 |
+| T-LINK-RULE-011 | 查看“为什么会看到这个？” | 只显示记录天数和短睡眠天数；不显示精确分钟、不做诊断 |
+| T-LINK-RULE-012 | 点击“了解一下” | 打开现有 `bad_night` Experience；不自动写 progress；只有明确完成/收藏/写笔记才写 Education 状态 |
+| T-LINK-RULE-013 | 最近 7 天有 2 晚 `sleepQuality <= 2` | 显示 1 条 `bad_night` 建议，reasonCode 为 `RECENT_LOW_QUALITY` |
+| T-LINK-RULE-014 | 最近 7 天只有 1 晚 `sleepQuality <= 2` | 不因质量规则显示建议 |
+| T-LINK-RULE-015 | 短睡眠与低质量同时命中 | 两处合计仍只有 1 条，质量规则优先 |
+| T-LINK-RULE-016 | 查看质量规则说明 | 只出现“你给自己的睡眠质量评分较低”；不出现“睡眠差/异常”判断 |
+
+### C. P0 — 边界与隔离
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-LINK-BOUND-001 | 检查 `domain.link` 依赖 | 不导入 Room、`data.entity`、`data.dao`、Treatment、Safety |
+| T-LINK-BOUND-002 | 检查评估路径 | 不调用 Diary/Education/Safety/Treatment 的写方法 |
+| T-LINK-BOUND-003 | 检查笔记读取 | 不读取笔记正文；只使用明确关联的结构化 ID |
+| T-LINK-BOUND-004 | 运行旧 `ContextualEducationMatcherTest` | 全部通过；`estimatedSleepDurationMinutes` 公式不变 |
+| T-LINK-BOUND-005 | 检查 Manifest 与依赖 | 仍无三项禁止权限；无新增网络/分析 SDK |
+| T-LINK-BOUND-006 | 检查用户可见文案 | 全部中文；不新增英文 UI |
+
+### D. P1 — UI 与真机
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-LINK-UI-001 | “今日”和“了解”的建议卡片 | 位置正确，最多一条，按钮可点，无红点/推送 |
+| T-LINK-UI-002 | 字体放大、TalkBack、深色模式 | 标题、原因、按钮可读可操作；触摸目标 ≥ 48dp |
+| T-LINK-UI-003 | 在 S24 上覆盖安装现有 0.2.2，保留两个月数据 | 升级后数据完整；建议可显示；备份导出/恢复正常 |
+| T-LINK-UI-004 | 关闭建议后重启、再次进入 | 偏好保持；7 天内不再出现同一主题 |
+| T-LINK-UI-005 | 离线状态 | 匹配、阅读、关闭、打开 Experience 均正常 |
+
+## Public UX 2.x — 入床时间沿用
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-BED-001 | 没有任何历史日记时新建 | `bedEnteredAtLocal` 保持 UNANSWERED，不预填 |
+| T-BED-002 | 最近有效日记入床为前一天 23:00，新建次日记录 | 新表单 bed 为“新 sleepDate 前一天 23:00”，显示“已沿用上次的入床时间”；其他字段仍 UNANSWERED |
+| T-BED-003 | 最近有效日记入床为 sleepDate 当天 00:30 | 新表单 bed 为新 sleepDate 当天 00:30 |
+| T-BED-004 | 用户点击并确认新的入床时间 | `bedPrefilled=false`，提示消失，保存使用新值 |
+| T-BED-005 | 最近日记无效或时间偏移不在前一天/当天 | 不预填 |
+| T-BED-006 | 编辑已有日记 | 不触发预填，使用已保存值 |
+| T-BED-007 | 预填后完全不修改并保存 | 保存的 `bedEnteredAtLocal` 等于预填值；其他字段仍必须由用户填写 |
+| T-BED-008 | 预填后取消、旋转、进程被杀 | 不写数据库；恢复的表单状态保持一致性 |
+| T-BED-009 | 历史验证 | 预填不改变旧记录、不新增字段、不改 `DIARY_1.0` |
+
+## Public UX 2.x — Belief ratings
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-BR-001 | 新建后未操作 | `education_belief_rating` 无行 |
+| T-BR-002 | 明确保存 before=4（比较相信） | 一行，before=4，after 为空；版本为 `EDUCATION_DATA_1.1` |
+| T-BR-003 | 明确保存 after=2（比较不相信） | 同一行 before=4、after=2；时间戳合法 |
+| T-BR-004 | 重新保存 before=5（非常相信） | before=5，after=2 不被清除 |
+| T-BR-005 | 值 0 / 6 | 拒绝，不写库 |
+| T-BR-006 | 未知 content version / 空 beliefId / 空 experienceId | 拒绝，不写库 |
+| T-BR-007 | Room 7→8→9 | 表创建、技术 marker 变为 `BACKUP_3.2`，旧表/旧行不变 |
+| T-BR-008 | `BACKUP_3.2` 导出→预览→恢复 | beliefRatings 数量/字段/时间戳完全一致 |
+| T-BR-009 | 旧 `BACKUP_1.0`–`3.1` 恢复 | beliefRatings 为空，不推断 |
+| T-BR-010 | `EDUCATION_EXPORT_1.1` JSON/TXT | 包含 beliefRatings，不包含课程正文、Diary、Safety、Treatment |
+| T-BR-011 | UI 测试 | 打开 Experience、预览、滚动不写评分；只有明确保存才写；可跳过 |
+| T-BR-012 | 数据隔离 | 评分写入前后 Diary/Safety/Weekly/Treatment 完全不变 |
+| T-BR-013 | 打开 `sleep_effort` 并保存 before=3 | 保存到 `BELIEF-SLEEP-EFFORT-1`；显示其原有信念句；不出现 `bad_night` 的信念句 |
+| T-BR-014 | 打开 `morning_time` 并保存 before=5 | 保存到 `BELIEF-MORNING-EARLY-1`；显示其原有信念句；不触发治疗或固定起床指令 |
+| T-BR-015 | 保存 before/after 后返回“了解”首页 | 显示“我的信念记录”；显示主题原有信念句、之前/现在标签；不显示数字、差值或评价；无评分时不显示区块 |
+
+## Public UX 2.x — 运行检查与问题报告
+
+| 编号 | 场景 | 预期 |
+|---|---|---|
+| T-DIAG-001 | 读取运行检查 | 只显示版本、内容 hash 和数据计数；不显示日记时间/comment、笔记正文、Safety 答案或 Treatment 详情 |
+| T-DIAG-002 | 生成报告并填写问题描述 | JSON 含 `DIAGNOSTIC_REPORT_1.0`、版本、计数、用户描述；不含日记内容、自由文本正文、Safety 答案或 Treatment 计划 |
+| T-DIAG-003 | 问题描述为空 | 不写 `userDescription` 字段 |
+| T-DIAG-004 | 取消 SAF 或写入失败 | 不显示成功；不修改任何业务数据 |
+| T-DIAG-005 | 运行检查前后 | Diary/Safety/Weekly/Workspace/Education 五表完全不变；只读 |
+| T-DIAG-006 | Manifest 与依赖 | 无 INTERNET/遥测；报告只能由用户主动导出 |
+| T-DIAG-007 | 我的入口与返回 | “运行检查与问题报告”可进入并返回；底部导航不新增第五项 |
+| T-DIAG-008 | 连续写入超过 200 条诊断事件 | 只保留最新事件，文件有界 |
+| T-DIAG-009 | 诊断文件含损坏行 | 忽略损坏行，不影响后续事件读取 |
+| T-DIAG-010 | context 含 comment/body/title 等敏感键 | 该键被丢弃；只保留技术字段 |
+| T-DIAG-011 | 日记保存失败 | 写入技术事件码；不写 comment、正文或异常原始 message |

@@ -14,13 +14,13 @@ import java.time.Instant
 class BackupRepository(private val db:SleepDiaryDatabase,private val context:Context,private val checkpoint:(String)->Unit={}) {
  private val educationIndex:EducationContentIndex by lazy { EducationRegistryLoader.fromAssets(context.assets) }
  suspend fun snapshot():BackupData=db.withTransaction {
-  val education=db.educationDao();val progress=education.progress();val choices=education.choices();val review=education.reviewStates();val records=education.records();val positions=education.positions()
-  val versions=(progress.map{it.contentVersionId}+choices.map{it.contentVersionId}+review.map{it.contentVersionId}+records.map{it.contentVersionId}+positions.map{it.contentVersionId}).toSet()
-  BackupData(db.diaryDao().all(),db.safetyDao().all(),db.stateAndSummaryDao().summaries(),db.stateAndSummaryDao().state()?:AppState(),db.workspaceDao().all(),db.inputSnapshotDao().all(),db.treatmentDao().episodes(),db.treatmentDao().audits(),educationIndex.versions(versions),progress,choices,review,records,positions)
+  val education=db.educationDao();val progress=education.progress();val choices=education.choices();val review=education.reviewStates();val records=education.records();val positions=education.positions();val beliefs=education.beliefRatings()
+  val versions=(progress.map{it.contentVersionId}+choices.map{it.contentVersionId}+review.map{it.contentVersionId}+records.map{it.contentVersionId}+positions.map{it.contentVersionId}+beliefs.map{it.contentVersionId}).toSet()
+  BackupData(db.diaryDao().all(),db.safetyDao().all(),db.stateAndSummaryDao().summaries(),db.stateAndSummaryDao().state()?:AppState(),db.workspaceDao().all(),db.inputSnapshotDao().all(),db.treatmentDao().episodes(),db.treatmentDao().audits(),educationIndex.versions(versions),progress,choices,review,records,positions,beliefs)
  }
  fun preview(text:String):BackupData {
   val o=BackupSchemaValidator.parse(text)
-  val file=when(o.getString("exportFormatVersion")){Versions.BACKUP_FORMAT->"backup-v3.1.schema.json";Versions.LEGACY_BACKUP_3_0->"backup-v3.schema.json";Versions.LEGACY_BACKUP_2_1->"backup-v2.1.schema.json";Versions.LEGACY_BACKUP_2_0->"backup-v2.schema.json";Versions.LEGACY_BACKUP_1_1->"backup-v1.1.schema.json";Versions.LEGACY_BACKUP_FORMAT->"backup-v1.schema.json";else->error("不支持的备份版本")}
+  val file=when(o.getString("exportFormatVersion")){Versions.BACKUP_FORMAT->"backup-v3.2.schema.json";Versions.LEGACY_BACKUP_3_1->"backup-v3.1.schema.json";Versions.LEGACY_BACKUP_3_0->"backup-v3.schema.json";Versions.LEGACY_BACKUP_2_1->"backup-v2.1.schema.json";Versions.LEGACY_BACKUP_2_0->"backup-v2.schema.json";Versions.LEGACY_BACKUP_1_1->"backup-v1.1.schema.json";Versions.LEGACY_BACKUP_FORMAT->"backup-v1.schema.json";else->error("不支持的备份版本")}
   val schema=context.assets.open(file).bufferedReader().use{JSONObject(it.readText())}
   BackupSchemaValidator.validate(o,schema)
   return BackupCodec.decode(o,educationIndex)
@@ -33,7 +33,7 @@ class BackupRepository(private val db:SleepDiaryDatabase,private val context:Con
   val restoredLocal=db.withTransaction {
    val state=db.stateAndSummaryDao();val safety=db.safetyDao()
    db.treatmentDao().deleteAllAuditsForRestore();db.treatmentDao().deleteAllEpisodesForRestore();checkpoint("afterTreatmentDelete")
-   val education=db.educationDao();education.clearRecords();education.clearProgress();education.clearChoices();education.clearReviewStates();education.clearPositions();checkpoint("afterEducationDelete")
+   val education=db.educationDao();education.clearRecords();education.clearProgress();education.clearChoices();education.clearReviewStates();education.clearPositions();education.clearBeliefRatings();checkpoint("afterEducationDelete")
    db.inputSnapshotDao().deleteAllForRestore()
    db.workspaceDao().deleteAllForRestore()
    state.deleteState()
@@ -50,6 +50,7 @@ class BackupRepository(private val db:SleepDiaryDatabase,private val context:Con
    expected.educationReviewStates.forEach{education.putReviewState(it)}
    expected.educationRecords.forEach{education.insertRecord(it)}
    expected.educationPositions.forEach{education.putPosition(it)}
+    expected.educationBeliefRatings.forEach{education.putBeliefRating(it)}
    checkpoint("afterEducation")
    expected.inputSnapshots.forEach{db.inputSnapshotDao().insert(it)};checkpoint("afterSnapshots")
    state.putState(expected.state);checkpoint("afterState")

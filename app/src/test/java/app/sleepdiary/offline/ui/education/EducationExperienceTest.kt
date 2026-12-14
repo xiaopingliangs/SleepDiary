@@ -51,6 +51,79 @@ class EducationExperienceTest {
     private fun sceneWith(kind: String, predicate: (List<PublicEducationNode>) -> Boolean = { it.isNotEmpty() }): PublicEducationNode =
         catalog.nodes.values.filter { it.kind == "SCENE" }.first { scene -> predicate(catalog.children(scene.id).filter { it.kind == kind }) }
 
+    @Test fun beliefRatingSavesBeforeAndAfterWithVagueLabelsOnly() { runBlocking {
+        compose.onNodeWithTag("experience_bad_night").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("belief_before_1").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("完全不相信").assertExists()
+        compose.onNodeWithText("非常相信").assertExists()
+
+        compose.onNodeWithTag("belief_before_4").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            runBlocking { db.educationDao().beliefRatings().singleOrNull()?.beforeValue == 4 }
+        }
+
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("belief_after_2").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("belief_after_2").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            runBlocking { db.educationDao().beliefRatings().singleOrNull()?.afterValue == 2 }
+        }
+
+        val row = db.educationDao().beliefRatings().single()
+        assertEquals(4, row.beforeValue)
+        assertEquals(2, row.afterValue)
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("之前：比较相信").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("现在：比较不相信").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("之前：比较相信").performScrollTo().assertExists()
+        compose.onNodeWithText("现在：比较不相信").performScrollTo().assertExists()
+
+        compose.onNodeWithText("← 返回").performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("我的信念记录").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("我的信念记录").performScrollTo().assertExists()
+        compose.onNodeWithTag("belief_summary_bad_night").performScrollTo().assertExists()
+        compose.onNodeWithText("之前：比较相信").performScrollTo().assertExists()
+        compose.onNodeWithText("现在：比较不相信").performScrollTo().assertExists()
+    } }
+
+    @Test fun secondBeliefExperienceUsesItsOwnStatementAndId() { runBlocking {
+        compose.onNodeWithTag("experience_sleep_effort").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("belief_before_1").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("你现在有多相信：得赶紧想办法睡着，再拖下去明天更难受。").assertExists()
+
+        compose.onNodeWithTag("belief_before_3").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            runBlocking { db.educationDao().beliefRatings().singleOrNull()?.beliefId == "BELIEF-SLEEP-EFFORT-1" }
+        }
+        val row = db.educationDao().beliefRatings().single()
+        assertEquals("BELIEF-SLEEP-EFFORT-1", row.beliefId)
+        assertEquals(3, row.beforeValue)
+    } }
+
+    @Test fun morningBeliefUsesItsOwnStatementAndId() { runBlocking {
+        compose.onNodeWithTag("experience_morning_time").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag("belief_before_1").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("你现在有多相信：没睡够还硬要早起，这不是自虐吗？").assertExists()
+
+        compose.onNodeWithTag("belief_before_5").performScrollTo().performClick()
+        compose.waitUntil(5000) {
+            runBlocking { db.educationDao().beliefRatings().singleOrNull()?.beliefId == "BELIEF-MORNING-EARLY-1" }
+        }
+        val row = db.educationDao().beliefRatings().single()
+        assertEquals("BELIEF-MORNING-EARLY-1", row.beliefId)
+        assertEquals(5, row.beforeValue)
+    } }
+
     @Test fun openingNavigatingAndResumingSceneOnlyChangesPosition() {
         val scene = sceneWith("CONTENT_BLOCK")
         openScene(scene.id)
@@ -251,5 +324,72 @@ class EducationExperienceTest {
         assertTrue(db.treatmentDao().episodes().isEmpty())
         assertTrue(db.diaryDao().all().isEmpty())
         assertTrue(db.safetyDao().all().isEmpty())
+    }
+
+    @Test fun chapterThreeLoopSimulationIsInteractiveAndStaysTransient() = runBlocking<Unit> {
+        openScene("SCENE-CH03-LOOP")
+        compose.onNodeWithText("开始时的状态").assertExists()
+        val before = services.education.snapshot()
+        compose.onNodeWithTag("sim_choice_check_time").performScrollTo().performClick()
+        compose.onNodeWithTag("sim_feedback").assertExists()
+        compose.onNodeWithText("很自然的动作").assertExists()
+        compose.onNodeWithText("看一眼时间，看起来什么也没做", substring = true).assertExists()
+        assertEquals(before, services.education.snapshot())
+        compose.onNodeWithTag("sim_next").performScrollTo().performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText("走完之后的状态").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("看时间会变成一道减法题", substring = true).fetchSemanticsNodes().isNotEmpty())
+        val after = services.education.snapshot()
+        assertTrue(after.progress.isEmpty())
+        assertTrue(after.committedChoices.isEmpty())
+        assertTrue(after.records.isEmpty())
+        assertEquals("NONE", Versions.CBTI_PROTOCOL)
+        assertTrue(db.treatmentDao().episodes().isEmpty())
+        assertTrue(db.diaryDao().all().isEmpty())
+        assertTrue(db.safetyDao().all().isEmpty())
+    }
+
+    @Test fun chapterThreePauseSimulationUsesTheSameInteractiveSurface() = runBlocking<Unit> {
+        openScene("SCENE-CH03-PAUSE")
+        compose.onNodeWithTag("sim_choice_leave_now").performScrollTo().performClick()
+        compose.onNodeWithTag("sim_feedback").assertExists()
+        compose.onNodeWithText("通常最有帮助的做法").assertExists()
+        compose.onNodeWithTag("sim_next").performScrollTo().performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText("走完之后的状态").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("把床留给睡眠", substring = true).fetchSemanticsNodes().isNotEmpty())
+        val after = services.education.snapshot()
+        assertTrue(after.progress.isEmpty())
+        assertTrue(after.committedChoices.isEmpty())
+        assertTrue(after.records.isEmpty())
+    }
+
+    @Test fun chapterFourSimulationStaysConceptOnlyWithoutInventedChoices() = runBlocking<Unit> {
+        openScene("SCENE-CH04-WHY-SHORT")
+        compose.onNodeWithText("概念演示").assertExists()
+        compose.onNodeWithText("涉及的概念").assertExists()
+        assertTrue(compose.onAllNodesWithText("卧床时间", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("可能出现的几种走向").assertExists()
+        compose.onNodeWithTag("sim_next").assertDoesNotExist()
+        compose.onAllNodesWithText("下一步").assertCountEquals(0)
+        compose.onAllNodesWithText("如果这样选").assertCountEquals(0)
+        assertTrue(compose.onAllNodesWithText("不需要你作答", substring = true).fetchSemanticsNodes().isNotEmpty())
+        val after = services.education.snapshot()
+        assertTrue(after.progress.isEmpty())
+        assertTrue(after.committedChoices.isEmpty())
+        assertTrue(after.records.isEmpty())
+    }
+
+    @Test fun sceneNoLongerShowsProminentSourceButton() {
+        openScene("SCENE-CH03-LOOP-INTRO")
+        compose.onAllNodesWithText("来源与依据", substring = true).assertCountEquals(0)
+        compose.onNodeWithTag("education_sources_SCENE-CH03-LOOP-INTRO").assertDoesNotExist()
+        compose.onNodeWithTag("education_source_dialog").assertDoesNotExist()
+    }
+
+    @Test fun experienceUsesExpandInsteadOfProminentSourceButton() {
+        compose.onNodeWithTag("experience_bad_night").performScrollTo().performClick()
+        compose.onAllNodesWithText("来源与依据", substring = true).assertCountEquals(0)
+        compose.onNodeWithTag("education_sources_experience_bad_night").assertDoesNotExist()
+        compose.onNodeWithTag("education_source_dialog").assertDoesNotExist()
+        compose.onNodeWithText("慢慢拆开看看").performScrollTo().assertExists()
     }
 }

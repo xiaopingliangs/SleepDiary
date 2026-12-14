@@ -34,7 +34,7 @@ class ClinicianSummaryService(private val db: SleepDiaryDatabase, private val cl
             appendLine("日期范围：${request.from} — ${request.through}")
             appendLine("有记录 ${entries.size} 天 / ${ChronoUnit.DAYS.between(request.from, request.through) + 1} 个日历日；无记录日未按零计算。")
             appendLine("以下为用户主观估计和自报，供就诊沟通，不是诊断、治疗处方或完整备份。")
-            appendLine("App ${Versions.APP}；SPEC ${Versions.SPEC}；Diary ${Versions.DIARY_SCHEMA}；CBT-I Protocol ${Versions.CBTI_PROTOCOL}")
+            appendLine("App ${Versions.APP}；${Versions.SPEC}；Diary ${Versions.DIARY_SCHEMA}；CBT-I Protocol ${Versions.CBTI_PROTOCOL}")
             appendLine("自由备注：${if (request.includeComments) "已选择包含非空备注" else "未选择，不包含"}")
             appendLine("当前安全问询：${if (request.includeCurrentSafety) "已选择包含，独立于日记日期范围" else "未选择，不包含"}")
             if (entries.isEmpty()) appendLine("所选日期范围没有睡眠记录。")

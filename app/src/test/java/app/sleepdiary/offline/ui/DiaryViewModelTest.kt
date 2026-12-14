@@ -120,4 +120,58 @@ class DiaryViewModelTest {
         assertEquals(expected,next.state.value.safety)
     }
 
+    @Test fun newDiaryPrefillsOnlyBedtimeFromLatestSavedEntry()=runTest(dispatcher) {
+        val s=Store().apply { rows=listOf(diary("2026-09-07"),diary("2026-09-08")) }
+        val m=vm(s);advanceUntilIdle();m.beginNewDiary()
+        val form=m.state.value.form
+        assertEquals(java.time.LocalDateTime.parse("2026-09-08T23:00:00"),form.bed)
+        assertTrue(form.bedPrefilled)
+        assertNull(form.attempt)
+        assertNull(form.final)
+        assertNull(form.out)
+        assertNull(form.sol)
+        assertEquals(DiaryField.TRY,form.firstUnanswered())
+    }
+
+    @Test fun changingPrefilledBedtimeClearsPrefilledFlag()=runTest(dispatcher) {
+        val s=Store().apply { rows=listOf(diary("2026-09-08")) }
+        val m=vm(s);advanceUntilIdle();m.beginNewDiary()
+        m.answerTime(DiaryField.BED,java.time.LocalDateTime.parse("2026-09-08T22:30:00"))
+        assertFalse(m.state.value.form.bedPrefilled)
+    }
+
+    @Test fun prefilledBedtimePreservesAfterMidnightOffset()=runTest(dispatcher) {
+        val previous=diary("2026-09-08").copy(
+            bedEnteredAtLocal="2026-09-08T00:30:00",
+            trySleepAtLocal="2026-09-08T00:30:00"
+        )
+        val s=Store().apply { rows=listOf(previous) }
+        val m=vm(s);advanceUntilIdle();m.beginNewDiary()
+        assertEquals(java.time.LocalDateTime.parse("2026-09-09T00:30:00"),m.state.value.form.bed)
+        assertTrue(m.state.value.form.bedPrefilled)
+    }
+
+    @Test fun invalidPreviousEntryDoesNotPrefillBedtime()=runTest(dispatcher) {
+        val previous=diary("2026-09-08").copy(bedEnteredAtLocal="2026-09-07T00:00:00")
+        val s=Store().apply { rows=listOf(previous) }
+        val m=vm(s);advanceUntilIdle();m.beginNewDiary()
+        assertNull(m.state.value.form.bed)
+        assertFalse(m.state.value.form.bedPrefilled)
+    }
+
+    @Test fun prefilledBedtimeIsSavedWhenUserDoesNotChangeIt()=runTest(dispatcher) {
+        val s=Store().apply { rows=listOf(diary("2026-09-08")) }
+        val m=vm(s);advanceUntilIdle();m.beginNewDiary()
+        m.answerTime(DiaryField.TRY,java.time.LocalDateTime.parse("2026-09-08T23:30:00"))
+        m.answerNumber(DiaryField.SOL,20)
+        m.answerNumber(DiaryField.COUNT,2)
+        m.answerNumber(DiaryField.WASO,30)
+        m.answerTime(DiaryField.FINAL,java.time.LocalDateTime.parse("2026-09-09T06:00:00"))
+        m.answerTime(DiaryField.OUT,java.time.LocalDateTime.parse("2026-09-09T07:00:00"))
+        m.answerNumber(DiaryField.QUALITY,3)
+        m.save();advanceUntilIdle()
+        assertEquals(HomePage.SUCCESS,m.state.value.page)
+        assertEquals("2026-09-08T23:00",s.input!!.bedEnteredAtLocal)
+    }
+
 }

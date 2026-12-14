@@ -2,6 +2,7 @@ package app.sleepdiary.offline.data.repository
 
 import androidx.room.withTransaction
 import app.sleepdiary.offline.data.db.SleepDiaryDatabase
+import app.sleepdiary.offline.data.diagnostics.DiagnosticLog
 import app.sleepdiary.offline.data.entity.*
 
 /** UI-facing boundary; all entry writes still go through the formal repository. */
@@ -16,8 +17,12 @@ interface DiaryUiStore {
     suspend fun acknowledgeExplanation()
 }
 
-class RoomDiaryUiStore(private val db:SleepDiaryDatabase, clock: java.time.Clock = java.time.Clock.systemDefaultZone()):DiaryUiStore {
-    private val repository=DiaryRepository(db, clock)
+class RoomDiaryUiStore(
+    private val db: SleepDiaryDatabase,
+    clock: java.time.Clock = java.time.Clock.systemDefaultZone(),
+    diagnosticLog: DiagnosticLog? = null
+) : DiaryUiStore {
+    private val repository=DiaryRepository(db, clock, diagnosticLog = diagnosticLog)
     override suspend fun entries() = db.diaryDao().all()
     override suspend fun state() = db.stateAndSummaryDao().state() ?: AppState()
     override suspend fun save(entry:SleepDiaryEntry,confirmed:Boolean)=repository.save(entry,confirmed)

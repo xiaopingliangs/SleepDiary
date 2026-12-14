@@ -46,7 +46,8 @@ Public Edition：
 - 展示一般睡眠教育和 CBT-I 概念说明；
 - 保存用户明确提交的学习进度、书签/稍后复习状态和个人文字记录；
 - 通过系统 Storage Access Framework 主动导出、备份和恢复；
-- 通过系统浏览器打开用户主动选择的官方来源链接。
+- 通过系统浏览器打开用户主动选择的官方来源链接；
+- 根据有效日记的中性事实和用户明确的结构化学习状态，匹配至多一条预编写的教育主题；匹配结果不是个人建议、诊断、风险判断或治疗决定。
 
 ### 3.2 禁止
 
@@ -61,6 +62,8 @@ Public Edition：
 - 使用 AI 分析个人数据或输出医疗建议；
 - 自动上传、同步、遥测、广告或后台联网。
 
+例外：`CONTEXTUAL_EDUCATION_RULES.md` 定义的“教育主题匹配”。它只能从预编写主题中选择至多一条教育内容，不得生成个人建议、诊断、风险判断或治疗决定；不得读取笔记正文、Safety 或 Treatment 数据；不得写入 Treatment 或改变学习状态。
+
 ### 3.3 主观睡眠质量字段
 
 现有 `sleepQuality` 是用户自己选择的 1–5 主观回答，不是 App 生成的睡眠分数。
@@ -71,6 +74,19 @@ Public Edition 可以原样显示该回答及其中性算术平均，但不得�
 - 设置正常/异常或好/坏阈值；
 - 使用颜色、箭头或文案评价趋势；
 - 据此生成建议或治疗决定。
+
+### 3.4 教育主题匹配
+
+Public Edition 可以运行一个确定性、版本化的教育主题匹配规则，从有效日记的中性事实和用户明确的结构化学习状态中，选择至多一条预编写的教育主题。该匹配：
+
+- 不读取笔记正文、Safety 或 Treatment 数据；
+- 不生成新内容、不生成个性化建议、不做诊断或风险判断；
+- 不改变 Diary、Safety、Treatment 或 Education 用户状态；
+- 必须可关闭、可忽略、无推送；
+- 同一天在 Today 和“了解”合计最多展示一次；
+- 规则、输入、输出和版本见 `CONTEXTUAL_EDUCATION_RULES.md`。
+
+“结构化学习状态”仅指用户明确提交的进行中/已完成进度、收藏复习、笔记关联和信念自评；不包括阅读时长、点击轨迹、停留时间，也不包括对笔记正文的自动分析。
 
 ## 4. 首次启动
 
@@ -153,6 +169,7 @@ Sleep 不提供月度疗效报告、改善百分比、TST、SE 或治疗窗口�
 - 睡眠日记 CSV；
 - Education 导出；
 - 就诊摘要；
+- 运行检查与问题报告：只读版本/计数/健康检查，用户主动生成并导出明文 JSON；
 - 隐私说明、方法与依据、术语、版本信息；
 - 历史兼容数据说明。
 
@@ -167,6 +184,7 @@ Sleep 不提供月度疗效报告、改善百分比、TST、SE 或治疗窗口�
 - 书签/稍后复习；
 - 关联内容的个人记录和现有通用 WorkspaceRecord；
 - 完整备份、旧版本恢复、CSV、现有隐私受限分享；
+- 本机运行检查与用户主动问题报告；
 - 完全离线运行和系统浏览器官方链接。
 
 ## 8. Excluded features
@@ -179,7 +197,7 @@ Sleep 不提供月度疗效报告、改善百分比、TST、SE 或治疗窗口�
 - 药物建议；
 - AI 分析、聊天或医疗建议；
 - 云同步、账号、广告、分析、遥测和可穿戴设备；
-- 无边界或 AI 自动教育推荐、内容评分、学习连续打卡和奖励；Public UX 2.0 仅保留 `CONTEXTUAL_EDUCATION_RULES.md` 定义的一条可关闭中性匹配。
+- 无边界或 AI 自动教育推荐、内容评分、学习连续打卡和奖励；Public UX 2.0 仅保留 `CONTEXTUAL_EDUCATION_RULES.md` 定义的确定性教育主题匹配。该匹配最多一条、可关闭，不生成个人建议、诊断或治疗决定。
 
 ## 9. 发布条件
 
@@ -196,7 +214,7 @@ Public Edition v1.0 发布前必须：
 
 ## Public UX 2.0 contextual education
 
-An optional, locally computed estimate derived from valid diary chronology may match one pre-authored Education Experience. It may be shown as `估计睡眠时长`; it is never called actual/measured sleep duration. The bounded rule, user opt-out, invalid-row behavior, and non-clinical content-match boundary are defined in `CONTEXTUAL_EDUCATION_RULES.md`. The estimate cannot feed treatment metrics, schedules, diagnosis, Safety, or Treatment state.
+An optional, deterministic education topic matching rule may use valid diary neutral facts and explicit structured learning state to select at most one pre-authored Education Experience. The estimate may be labeled only `估计睡眠时长`; it is never called actual/measured sleep duration. The rule does not read free-text notes, Safety, or Treatment data. The bounded rule, user opt-out, invalid-row behavior, and non-clinical content-match boundary are defined in `CONTEXTUAL_EDUCATION_RULES.md`. The match cannot feed treatment metrics, schedules, diagnosis, Safety, or Treatment state.
 
 ## Public UX 2.0 — 当前设备预览合同
 
@@ -209,4 +227,4 @@ An optional, locally computed estimate derived from valid diary chronology may m
 - 日记以入床和最后醒来两个时钟为主，并以相对分钟输入上床到尝试入睡、最后醒来到离床的间隔；程序仅将其换算回原有绝对时间字段。
 - 2026-10-27 用户批准：今日新增已保存日记分享；日记 PNG 直接包含已保存特殊情况 comment，空值显示“无记录”，不额外确认。历史最近 7/14 天提供统计图片分享，按日期列出窗口内非空特殊情况；7/14 天不自动弹窗。统计按当前本地日期内真实有效日记计算，分享时重新读库。Safety、治疗数据和独立个人记录始终不进入分享图。
 - “了解”默认展示四个 curated native Experiences，完整知识地图为可选入口；正常体验不展示候选分类、内部 schema 或课程负担数字。教育选择只有明确“就是这个”才写为 committed choice，只有明确“完成”才保存 completed progress。
-- Today 和“了解”最多展示一条可选的本机日记情境教育问题；用户可在“我的”关闭。只用有效日记估计匹配预先写好的内容，不是个人治疗建议。规则和隐私说明见 `CONTEXTUAL_EDUCATION_RULES.md`。
+- Today 和“了解”最多展示一条可选的教育主题匹配卡片；匹配可使用有效日记的中性事实和用户明确的结构化学习状态，用户可在“我的”关闭。它不是个人治疗建议，不读取笔记正文、Safety 或 Treatment。规则和隐私说明见 `CONTEXTUAL_EDUCATION_RULES.md`。

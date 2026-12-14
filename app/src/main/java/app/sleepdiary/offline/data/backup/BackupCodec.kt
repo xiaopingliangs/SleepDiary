@@ -18,7 +18,7 @@ internal fun JSONArray.objects()=(0 until length()).map{getJSONObject(it)}
 internal fun JSONArray.strings()=(0 until length()).map{getString(it)}
 internal fun obj(vararg pairs:Pair<String,Any?>)=JSONObject().apply{pairs.forEach{put(it.first,it.second?:JSONObject.NULL)}}
 
-data class BackupData(val entries:List<SleepDiaryEntry>,val assessments:List<AssessmentWithAnswers>,val summaries:List<WeeklySummarySnapshot>,val state:AppState,val workspaceRecords:List<WorkspaceRecord> = emptyList(),val inputSnapshots:List<InputSnapshot> = emptyList(),val treatmentEpisodes:List<TreatmentEpisode> = emptyList(),val treatmentAuditEvents:List<TreatmentAuditEvent> = emptyList(),val educationContentVersions:List<EducationVersionDescriptor> = emptyList(),val educationProgress:List<EducationProgress> = emptyList(),val educationCommittedChoices:List<EducationCommittedChoice> = emptyList(),val educationReviewStates:List<EducationReviewState> = emptyList(),val educationRecords:List<EducationRecord> = emptyList(),val educationPositions:List<EducationPosition> = emptyList(),val sourceBackupFormatVersion:String=Versions.BACKUP_FORMAT)
+data class BackupData(val entries:List<SleepDiaryEntry>,val assessments:List<AssessmentWithAnswers>,val summaries:List<WeeklySummarySnapshot>,val state:AppState,val workspaceRecords:List<WorkspaceRecord> = emptyList(),val inputSnapshots:List<InputSnapshot> = emptyList(),val treatmentEpisodes:List<TreatmentEpisode> = emptyList(),val treatmentAuditEvents:List<TreatmentAuditEvent> = emptyList(),val educationContentVersions:List<EducationVersionDescriptor> = emptyList(),val educationProgress:List<EducationProgress> = emptyList(),val educationCommittedChoices:List<EducationCommittedChoice> = emptyList(),val educationReviewStates:List<EducationReviewState> = emptyList(),val educationRecords:List<EducationRecord> = emptyList(),val educationPositions:List<EducationPosition> = emptyList(),val educationBeliefRatings:List<EducationBeliefRating> = emptyList(),val sourceBackupFormatVersion:String=Versions.BACKUP_FORMAT)
 
 object BackupCodec {
  fun treatmentEpisodeJson(e:TreatmentEpisode)=obj("id" to e.id,"mode" to e.mode,"state" to e.state,"pausedFromState" to e.pausedFromState,"adultScopeConfirmed" to e.adultScopeConfirmed,"protocolVersion" to e.protocolVersion,"metricsVersion" to e.metricsVersion,"treatmentSafetyRuleVersion" to e.treatmentSafetyRuleVersion,"exceptionRuleVersion" to e.exceptionRuleVersion,"currentPlanId" to e.currentPlanId,"startedAtUtc" to e.startedAtUtc,"createdAtUtc" to e.createdAtUtc,"updatedAtUtc" to e.updatedAtUtc,"completedAtUtc" to e.completedAtUtc,"revision" to e.revision,"treatmentDataSchemaVersion" to e.treatmentDataSchemaVersion)
@@ -44,6 +44,8 @@ object BackupCodec {
  fun educationRecord(o:JSONObject)=EducationRecord(o.getString("workspaceRecordId"),o.getString("contentVersionId"),o.getString("contentId"),o.textOrNull("promptId"),o.getString("recordKind"),o.getString("createdAtUtc"),o.getString("educationDataSchemaVersion"))
  fun educationPositionJson(v:EducationPosition)=obj("contentVersionId" to v.contentVersionId,"courseId" to v.courseId,"sceneContentId" to v.sceneContentId,"updatedAtUtc" to v.updatedAtUtc,"educationDataSchemaVersion" to v.educationDataSchemaVersion)
  fun educationPosition(o:JSONObject)=EducationPosition(o.getString("contentVersionId"),o.getString("courseId"),o.getString("sceneContentId"),o.getString("updatedAtUtc"),o.getString("educationDataSchemaVersion"))
+ fun educationBeliefRatingJson(v:EducationBeliefRating)=obj("contentVersionId" to v.contentVersionId,"beliefId" to v.beliefId,"experienceId" to v.experienceId,"beforeValue" to v.beforeValue,"beforeAtUtc" to v.beforeAtUtc,"afterValue" to v.afterValue,"afterAtUtc" to v.afterAtUtc,"educationDataSchemaVersion" to v.educationDataSchemaVersion)
+ fun educationBeliefRating(o:JSONObject)=EducationBeliefRating(o.getString("contentVersionId"),o.getString("beliefId"),o.getString("experienceId"),if(o.isNull("beforeValue"))null else o.getInt("beforeValue"),o.textOrNull("beforeAtUtc"),if(o.isNull("afterValue"))null else o.getInt("afterValue"),o.textOrNull("afterAtUtc"),o.getString("educationDataSchemaVersion"))
  private fun backupLocalTime(value:String):String {
   val time=java.time.LocalDateTime.parse(value)
   require(time.nano==0){"备份时间不支持小数秒"}
@@ -77,22 +79,25 @@ object BackupCodec {
    "educationCommittedChoices" to JSONArray(data.educationCommittedChoices.sortedWith(compareBy({it.contentVersionId},{it.promptContentId})).map(::educationChoiceJson)),
    "educationReviewStates" to JSONArray(data.educationReviewStates.sortedWith(compareBy({it.contentVersionId},{it.contentId})).map(::educationReviewJson)),
    "educationRecords" to JSONArray(data.educationRecords.sortedBy{it.workspaceRecordId}.map(::educationRecordJson)),
-   "educationPositions" to JSONArray(data.educationPositions.sortedWith(compareBy({it.contentVersionId},{it.courseId})).map(::educationPositionJson)))
+   "educationPositions" to JSONArray(data.educationPositions.sortedWith(compareBy({it.contentVersionId},{it.courseId})).map(::educationPositionJson)),
+    "educationBeliefRatings" to JSONArray(data.educationBeliefRatings.sortedWith(compareBy({it.contentVersionId},{it.beliefId})).map(::educationBeliefRatingJson)))
  }
  fun decode(o:JSONObject,educationIndex:EducationContentIndex):BackupData {
   val format=o.getString("exportFormatVersion")
-  require(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_0,Versions.LEGACY_BACKUP_2_1,Versions.LEGACY_BACKUP_2_0,Versions.LEGACY_BACKUP_1_1,Versions.LEGACY_BACKUP_FORMAT))
-  val educationVersions=if(format==Versions.BACKUP_FORMAT){
-   require(o.getString("educationDataSchemaVersion")==Versions.EDUCATION_DATA_SCHEMA)
+  require(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_1,Versions.LEGACY_BACKUP_3_0,Versions.LEGACY_BACKUP_2_1,Versions.LEGACY_BACKUP_2_0,Versions.LEGACY_BACKUP_1_1,Versions.LEGACY_BACKUP_FORMAT))
+  val hasEducation=format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_1)
+   val educationVersions=if(hasEducation){
+   val expectedEducationSchema=if(format==Versions.BACKUP_FORMAT)Versions.EDUCATION_DATA_SCHEMA else Versions.LEGACY_EDUCATION_DATA_1_0
+    require(o.getString("educationDataSchemaVersion")==expectedEducationSchema)
    o.getJSONArray("educationContentVersions").objects().map(::educationVersion).also { values ->
     require(values.map{it.contentVersionId}.distinct().size==values.size)
     values.forEach(educationIndex::validateDescriptor)
    }
   } else {
-   require(!o.has("educationDataSchemaVersion")&&!o.has("educationContentVersions")&&!o.has("educationProgress")&&!o.has("educationCommittedChoices")&&!o.has("educationReviewStates")&&!o.has("educationRecords")&&!o.has("educationPositions"))
+   require(!o.has("educationDataSchemaVersion")&&!o.has("educationContentVersions")&&!o.has("educationProgress")&&!o.has("educationCommittedChoices")&&!o.has("educationReviewStates")&&!o.has("educationRecords")&&!o.has("educationPositions")&&!o.has("educationBeliefRatings"))
    emptyList()
   }
-  val records=if(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_0,Versions.LEGACY_BACKUP_2_1,Versions.LEGACY_BACKUP_2_0)){
+  val records=if(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_1,Versions.LEGACY_BACKUP_3_0,Versions.LEGACY_BACKUP_2_1,Versions.LEGACY_BACKUP_2_0)){
    require(o.getString("workspaceSchemaVersion")==Versions.WORKSPACE_SCHEMA)
    o.getJSONArray("workspaceRecords").objects().map(::workspace)
   }else{require(!o.has("workspaceRecords")&&!o.has("workspaceSchemaVersion"));emptyList()}
@@ -102,16 +107,17 @@ object BackupCodec {
     AssessmentWithAnswers(SafetyAssessment(id,a.getString("answeredAtUtc"),a.getString("safetySchemaVersion"),SafetyGate.valueOf(a.getString("derivedGate")),a.getString("safetyRuleVersion"),AssessmentStatus.valueOf(a.getString("status")),a.getBoolean("isCurrent")),a.getJSONArray("answers").objects().map {x->SafetyAnswer(id,x.getString("questionId"),x.getString("answerCode"),x.getString("safetySchemaVersion"),if(x.isNull("detailJson"))null else x.getJSONObject("detailJson").toString()).let {if(it.questionId=="S09")S09Codec.canonicalize(it) else it}})
    },o.getJSONArray("weeklySummaries").objects().map {v->WeeklySummarySnapshot(v.getString("id"),v.getInt("periodIndex"),v.getString("periodStartDate"),v.getString("periodEndDate"),v.getInt("validEntryCount"),v.doubleOrNull("avgSolMin"),v.doubleOrNull("avgAwakeningCount"),v.doubleOrNull("avgWasoMin"),v.doubleOrNull("avgTerminalWakefulnessMin"),v.doubleOrNull("avgTibMin"),v.doubleOrNull("avgSleepQuality"),v.getJSONArray("sourceEntryIds").toString(),v.getString("diarySchemaVersion"),v.getString("weeklySummaryRuleVersion"),v.getString("generatedAtUtc"),v.getInt("revision"),v.getBoolean("isCurrent"),v.textOrNull("supersedesSummaryId"))},
    AppState(trackingStartDate=s.textOrNull("trackingStartDate"),hasSeenMinimalInteractionExplanation=s.getBoolean("hasSeenMinimalInteractionExplanation"),hasSeenSharePrivacyNotice=s.getBoolean("hasSeenSharePrivacyNotice"),lastDisplayedWeeklyPeriodIndex=s.getInt("lastDisplayedWeeklyPeriodIndex"),currentSafetyAssessmentId=s.textOrNull("currentSafetyAssessmentId"),hasCompletedOnboarding=if(o.getString("exportFormatVersion")==Versions.LEGACY_BACKUP_FORMAT)false else s.getBoolean("hasCompletedOnboarding")))
-  val snapshots=if(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_0,Versions.LEGACY_BACKUP_2_1))o.getJSONArray("inputSnapshots").objects().map(::inputSnapshot) else { require(!o.has("inputSnapshots"));emptyList() }
+  val snapshots=if(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_1,Versions.LEGACY_BACKUP_3_0,Versions.LEGACY_BACKUP_2_1))o.getJSONArray("inputSnapshots").objects().map(::inputSnapshot) else { require(!o.has("inputSnapshots"));emptyList() }
   val episodes:List<TreatmentEpisode>;val audits:List<TreatmentAuditEvent>
-  if(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_0)){require(o.getString("treatmentDataSchemaVersion")==Versions.TREATMENT_DATA_SCHEMA);episodes=o.getJSONArray("treatmentEpisodes").objects().map(::treatmentEpisode);audits=o.getJSONArray("treatmentAuditEvents").objects().map(::treatmentAudit)}
+  if(format in setOf(Versions.BACKUP_FORMAT,Versions.LEGACY_BACKUP_3_1,Versions.LEGACY_BACKUP_3_0)){require(o.getString("treatmentDataSchemaVersion")==Versions.TREATMENT_DATA_SCHEMA);episodes=o.getJSONArray("treatmentEpisodes").objects().map(::treatmentEpisode);audits=o.getJSONArray("treatmentAuditEvents").objects().map(::treatmentAudit)}
   else{require(!o.has("treatmentDataSchemaVersion")&&!o.has("treatmentEpisodes")&&!o.has("treatmentAuditEvents"));episodes=emptyList();audits=emptyList()}
-  val educationProgress=if(format==Versions.BACKUP_FORMAT)o.getJSONArray("educationProgress").objects().map(::educationProgress)else emptyList()
-  val educationChoices=if(format==Versions.BACKUP_FORMAT)o.getJSONArray("educationCommittedChoices").objects().map(::educationChoice)else emptyList()
-  val educationReviews=if(format==Versions.BACKUP_FORMAT)o.getJSONArray("educationReviewStates").objects().map(::educationReview)else emptyList()
-  val educationRecords=if(format==Versions.BACKUP_FORMAT)o.getJSONArray("educationRecords").objects().map(::educationRecord)else emptyList()
-  val educationPositions=if(format==Versions.BACKUP_FORMAT)o.getJSONArray("educationPositions").objects().map(::educationPosition)else emptyList()
-  val complete=data.copy(workspaceRecords=records,inputSnapshots=snapshots,treatmentEpisodes=episodes,treatmentAuditEvents=audits,educationContentVersions=educationVersions,educationProgress=educationProgress,educationCommittedChoices=educationChoices,educationReviewStates=educationReviews,educationRecords=educationRecords,educationPositions=educationPositions,sourceBackupFormatVersion=format)
+  val educationProgress=if(hasEducation)o.getJSONArray("educationProgress").objects().map(::educationProgress)else emptyList()
+  val educationChoices=if(hasEducation)o.getJSONArray("educationCommittedChoices").objects().map(::educationChoice)else emptyList()
+  val educationReviews=if(hasEducation)o.getJSONArray("educationReviewStates").objects().map(::educationReview)else emptyList()
+  val educationRecords=if(hasEducation)o.getJSONArray("educationRecords").objects().map(::educationRecord)else emptyList()
+  val educationPositions=if(hasEducation)o.getJSONArray("educationPositions").objects().map(::educationPosition)else emptyList()
+   val educationBeliefRatings=if(format==Versions.BACKUP_FORMAT)o.getJSONArray("educationBeliefRatings").objects().map(::educationBeliefRating)else emptyList()
+  val complete=data.copy(workspaceRecords=records,inputSnapshots=snapshots,treatmentEpisodes=episodes,treatmentAuditEvents=audits,educationContentVersions=educationVersions,educationProgress=educationProgress,educationCommittedChoices=educationChoices,educationReviewStates=educationReviews,educationRecords=educationRecords,educationPositions=educationPositions,educationBeliefRatings=educationBeliefRatings,sourceBackupFormatVersion=format)
   validate(complete,educationIndex);return complete
  }
  fun validate(d:BackupData,educationIndex:EducationContentIndex) {
@@ -183,13 +189,14 @@ object BackupCodec {
  private fun validateEducation(d:BackupData, educationIndex:EducationContentIndex) {
   val allVersions = d.educationProgress.map{it.contentVersionId} +
    d.educationCommittedChoices.map{it.contentVersionId} + d.educationReviewStates.map{it.contentVersionId} +
-   d.educationRecords.map{it.contentVersionId} + d.educationPositions.map{it.contentVersionId}
+   d.educationRecords.map{it.contentVersionId} + d.educationPositions.map{it.contentVersionId} +
+   d.educationBeliefRatings.map{it.contentVersionId}
   val expectedVersions = allVersions.toSet()
   require(d.educationContentVersions.map{it.contentVersionId}.distinct().size == d.educationContentVersions.size)
   require(d.educationContentVersions.map{it.contentVersionId}.toSet() == expectedVersions)
   d.educationContentVersions.forEach(educationIndex::validateDescriptor)
 
-  fun row(version:String,schema:String) { educationIndex.descriptor(version); require(schema==Versions.EDUCATION_DATA_SCHEMA) }
+  fun row(version:String,schema:String) { educationIndex.descriptor(version); require(schema in setOf(Versions.EDUCATION_DATA_SCHEMA,Versions.LEGACY_EDUCATION_DATA_1_0)) }
   fun timestamp(value:String)=Instant.parse(value)
   require(d.educationProgress.map{it.contentVersionId to it.contentId}.distinct().size==d.educationProgress.size)
   d.educationProgress.forEach { v ->
@@ -226,6 +233,17 @@ object BackupCodec {
   require(d.educationPositions.map{it.contentVersionId to it.courseId}.distinct().size==d.educationPositions.size)
   d.educationPositions.forEach { v ->
    row(v.contentVersionId,v.educationDataSchemaVersion);educationIndex.validatePosition(v.contentVersionId,v.courseId,v.sceneContentId);timestamp(v.updatedAtUtc)
+  }
+  require(d.educationBeliefRatings.map{it.contentVersionId to it.beliefId}.distinct().size==d.educationBeliefRatings.size)
+  d.educationBeliefRatings.forEach { v ->
+   educationIndex.descriptor(v.contentVersionId)
+   require(v.educationDataSchemaVersion==Versions.EDUCATION_DATA_SCHEMA)
+   require(v.beliefId.matches(Regex("[A-Z][A-Z0-9_-]{2,127}")))
+   require(v.experienceId.isNotBlank())
+   val before=v.beforeAtUtc?.let(::timestamp)
+   val after=v.afterAtUtc?.let(::timestamp)
+   require((v.beforeValue==null)==(before==null));require((v.afterValue==null)==(after==null))
+   if(before!=null&&after!=null)require(before<=after)
   }
  }
 }

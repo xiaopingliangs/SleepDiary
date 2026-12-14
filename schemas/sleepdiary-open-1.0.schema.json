@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sleepdiary.local/schemas/sleepdiary-open-1.0.schema.json",
+  "title": "SleepDiary Open Data 1.0",
+  "description": "Portable, self-describing sleep diary and learning export. Not a full app backup.",
+  "type": "object",
+  "required": ["manifest", "diaryEntries", "weeklySummaries"],
+  "properties": {
+    "manifest": { "$ref": "#/$defs/manifest" },
+    "diaryEntries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diaryEntry" }
+    },
+    "weeklySummaries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/weeklySummary" }
+    },
+    "learning": { "$ref": "#/$defs/learning" }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "manifest": {
+      "type": "object",
+      "required": [
+        "format", "schemaVersion", "exportedAt", "appVersion",
+        "locale", "timezone", "privacyScope", "counts"
+      ],
+      "properties": {
+        "format": { "const": "SLEEPDIARY_OPEN_DATA" },
+        "schemaVersion": { "const": "1.0" },
+        "exportedAt": { "type": "string", "format": "date-time" },
+        "appVersion": { "type": "string", "minLength": 1 },
+        "locale": { "type": "string", "minLength": 2 },
+        "timezone": { "type": "string", "minLength": 1 },
+        "privacyScope": { "enum": ["CORE", "PERSONAL", "FULL"] },
+        "counts": {
+          "type": "object",
+          "required": ["diaryEntries", "weeklySummaries", "learningProgress", "learningRecords"],
+          "properties": {
+            "diaryEntries": { "type": "integer", "minimum": 0 },
+            "weeklySummaries": { "type": "integer", "minimum": 0 },
+            "learningProgress": { "type": "integer", "minimum": 0 },
+            "learningRecords": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "sleepQuality": {
+      "type": "object",
+      "required": ["code", "label"],
+      "properties": {
+        "code": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "label": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "diaryEntry": {
+      "type": "object",
+      "required": [
+        "sleepDate", "timezone", "bedEnteredAtLocal", "trySleepAtLocal",
+        "sleepOnsetLatencyMin", "awakeningCount", "wakeAfterSleepOnsetMin",
+        "finalAwakeningAtLocal", "outOfBedAtLocal", "sleepQuality",
+        "source", "consistencyWarning", "createdAt", "updatedAt"
+      ],
+      "properties": {
+        "sleepDate": { "type": "string", "format": "date" },
+        "timezone": { "type": "string", "minLength": 1 },
+        "bedEnteredAtLocal": { "type": "string", "format": "date-time" },
+        "trySleepAtLocal": { "type": "string", "format": "date-time" },
+        "sleepOnsetLatencyMin": { "type": "integer", "minimum": 0 },
+        "awakeningCount": { "type": "integer", "minimum": 0 },
+        "wakeAfterSleepOnsetMin": { "type": "integer", "minimum": 0 },
+        "finalAwakeningAtLocal": { "type": "string", "format": "date-time" },
+        "outOfBedAtLocal": { "type": "string", "format": "date-time" },
+        "sleepQuality": { "$ref": "#/$defs/sleepQuality" },
+        "comment": { "type": ["string", "null"] },
+        "source": { "enum": ["USER_ESTIMATE", "DEVICE", "IMPORTED"] },
+        "consistencyWarning": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": true
+    },
+    "weeklySummary": {
+      "type": "object",
+      "required": [
+        "periodIndex", "periodStartDate", "periodEndDate", "validEntryCount",
+        "sourceEntryIds", "ruleVersion", "derived", "generatedAt", "revision", "isCurrent"
+      ],
+      "properties": {
+        "periodIndex": { "type": "integer", "minimum": 1 },
+        "periodStartDate": { "type": "string", "format": "date" },
+        "periodEndDate": { "type": "string", "format": "date" },
+        "validEntryCount": { "type": "integer", "minimum": 0 },
+        "avgSleepOnsetLatencyMin": { "type": ["number", "null"] },
+        "avgAwakeningCount": { "type": ["number", "null"] },
+        "avgWakeAfterSleepOnsetMin": { "type": ["number", "null"] },
+        "avgTerminalWakefulnessMin": { "type": ["number", "null"] },
+        "avgTimeInBedMin": { "type": ["number", "null"] },
+        "avgSleepQuality": { "type": ["number", "null"] },
+        "sourceEntryIds": { "type": "array", "items": { "type": "string" } },
+        "ruleVersion": { "type": "string", "minLength": 1 },
+        "derived": { "const": true },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer", "minimum": 1 },
+        "isCurrent": { "type": "boolean" },
+        "supersedesSummaryId": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "learning": {
+      "type": "object",
+      "required": ["contentVersions", "progress", "choices", "records", "reviewStates"],
+      "properties": {
+        "contentVersions": { "type": "array", "items": { "type": "string" } },
+        "progress": { "type": "array", "items": { "$ref": "#/$defs/learningProgress" } },
+        "choices": { "type": "array", "items": { "$ref": "#/$defs/learningChoice" } },
+        "records": { "type": "array", "items": { "$ref": "#/$defs/learningRecord" } },
+        "reviewStates": { "type": "array", "items": { "$ref": "#/$defs/learningReview" } }
+      },
+      "additionalProperties": true
+    },
+    "learningProgress": {
+      "type": "object",
+      "required": ["contentId", "contentVersion", "state", "updatedAt"],
+      "properties": {
+        "contentId": { "type": "string", "minLength": 1 },
+        "contentVersion": { "type": "string", "minLength": 1 },
+        "state": { "enum": ["IN_PROGRESS", "COMPLETED"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": true
+    },
+    "learningChoice": {
+      "type": "object",
+      "required": ["contentId", "contentVersion", "optionId", "committedAt", "updatedAt"],
+      "properties": {
+        "contentId": { "type": "string", "minLength": 1 },
+        "contentVersion": { "type": "string", "minLength": 1 },
+        "optionId": { "type": "string", "minLength": 1 },
+        "committedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": true
+    },
+    "learningRecord": {
+      "type": "object",
+      "required": [
+        "recordId", "contentId", "contentVersion", "recordKind",
+        "title", "text", "createdAt", "updatedAt", "revision"
+      ],
+      "properties": {
+        "recordId": { "type": "string", "minLength": 1 },
+        "contentId": { "type": "string", "minLength": 1 },
+        "contentVersion": { "type": "string", "minLength": 1 },
+        "promptId": { "type": ["string", "null"] },
+        "recordKind": {
+          "enum": ["NOTE", "REFLECTION", "QUESTION_FOR_CLINICIAN", "PERSONAL_REMINDER"]
+        },
+        "title": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": true
+    },
+    "learningReview": {
+      "type": "object",
+      "required": ["contentId", "contentVersion", "reviewState", "updatedAt"],
+      "properties": {
+        "contentId": { "type": "string", "minLength": 1 },
+        "contentVersion": { "type": "string", "minLength": 1 },
+        "reviewState": { "enum": ["SAVED_FOR_REVIEW", "REVIEWED"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": true
+    }
+  }
+}
